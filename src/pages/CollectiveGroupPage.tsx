@@ -206,8 +206,8 @@ export default function CollectiveGroupPage() {
     const status = PAYMENT_LABEL[student.paymentStatus];
     return (
       <tr key={student.id}>
-        <td>{index + 1}</td>
-        <td>
+        <td data-label="No">{index + 1}</td>
+        <td data-label="Nama">
           {isEditing ? (
             <input
               value={editing.name}
@@ -220,7 +220,7 @@ export default function CollectiveGroupPage() {
             </>
           )}
         </td>
-        <td>
+        <td data-label="Tanggal Lahir">
           {isEditing ? (
             <input
               type="date"
@@ -231,18 +231,20 @@ export default function CollectiveGroupPage() {
             formatDate(student.birthDate)
           )}
         </td>
-        <td>
+        <td data-label="Status">
           <span className={`badge ${status.className}`}>{status.text}</span>
         </td>
-        <td className="mono">{student.username ?? "-"}</td>
-        <td className="mono">
+        <td className="mono" data-label="Username">
+          {student.username ?? "-"}
+        </td>
+        <td className="mono" data-label="Password">
           {student.isRegistrant ? (
             <span className="form-hint">Akunmu sendiri</span>
           ) : (
             (student.initialPassword ?? "-")
           )}
         </td>
-        <td>
+        <td className="cell-actions">
           {isEditing ? (
             <div className="row-actions">
               <LoadingButton
@@ -327,9 +329,11 @@ export default function CollectiveGroupPage() {
                   const link = confirmLink(p.totalAmount);
                   return (
                     <tr key={p.id}>
-                      <td>{p.isAddition ? `${terms.Student} tambahan` : "Pendaftaran awal"}</td>
-                      <td>{p.studentCount}</td>
-                      <td>
+                      <td data-label="Jenis">
+                        {p.isAddition ? `${terms.Student} tambahan` : "Pendaftaran awal"}
+                      </td>
+                      <td data-label={terms.Student}>{p.studentCount}</td>
+                      <td data-label="Total">
                         {formatRupiah(p.totalAmount)}
                         {p.discountPerStudent > 0 && (
                           <div className="form-hint">
@@ -337,8 +341,8 @@ export default function CollectiveGroupPage() {
                           </div>
                         )}
                       </td>
-                      <td>{formatDate(p.uploadedAt)}</td>
-                      <td>
+                      <td data-label="Diunggah">{formatDate(p.uploadedAt)}</td>
+                      <td data-label="Status">
                         <span className={`badge ${status.className}`}>{status.text}</span>
                         {/* Alasan dari admin supaya pendaftar tahu apa yang diperbaiki */}
                         {p.status === "REJECTED" && p.rejectionReason && (
@@ -347,7 +351,7 @@ export default function CollectiveGroupPage() {
                           </div>
                         )}
                       </td>
-                      <td>
+                      <td className="cell-actions">
                         <div className="row-actions">
                           {p.status === "PENDING" && link && (
                             <a

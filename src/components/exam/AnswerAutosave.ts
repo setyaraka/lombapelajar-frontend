@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ExamAPI } from "../../services/exam.service";
+import { ExamAPI, type ExamAnswerValue } from "../../services/exam.service";
 
 type SaveState = "idle" | "saving" | "saved" | "queued" | "error";
-type AnswerValue = string | string[];
+type AnswerValue = ExamAnswerValue;
 
 type QueueItem = {
   attemptId: string;

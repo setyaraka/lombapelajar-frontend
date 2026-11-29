@@ -22,7 +22,32 @@ export type ExamScheduleItem = ExamStatus & {
   endAt: string;
 };
 
-export type QuestionType = "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "ESSAY";
+export type QuestionType =
+  | "SINGLE_CHOICE"
+  | "MULTIPLE_CHOICE"
+  | "SHORT_ANSWER"
+  | "ESSAY"
+  | "TRUE_FALSE";
+
+// Jawaban per soal: id opsi (PG), daftar id (PG kompleks), teks (isian/esai),
+// atau { idPernyataan: true|false } untuk soal Benar/Salah.
+export type ExamAnswerValue = string | string[] | Record<string, boolean>;
+
+// Soal dianggap "sudah dijawab" kalau isinya tidak kosong. Benar/Salah baru
+// dihitung terjawab kalau SEMUA pernyataan sudah ditandai, supaya peringatan
+// "masih ada soal belum dijawab" saat submit tetap akurat.
+export const isQuestionAnswered = (
+  question: { type: QuestionType; options: { id: string }[] },
+  answer: ExamAnswerValue | null | undefined
+) => {
+  if (!answer) return false;
+  if (Array.isArray(answer)) return answer.length > 0;
+  if (typeof answer === "object") {
+    if (question.type !== "TRUE_FALSE") return false;
+    return question.options.every((o) => typeof answer[o.id] === "boolean");
+  }
+  return answer.trim() !== "";
+};
 
 export type ExamQuestion = {
   id: string;
@@ -30,7 +55,7 @@ export type ExamQuestion = {
   type: QuestionType;
   points: number;
   options: { id: string; text: string }[];
-  answer: string | string[] | null;
+  answer: ExamAnswerValue | null;
   savedAt: string | null;
 };
 
@@ -58,7 +83,7 @@ export type ExamAttemptPayload = {
     questions: ExamQuestion[];
     answers: {
       questionId: string;
-      answer: string | string[];
+      answer: ExamAnswerValue;
       savedAt: string;
     }[];
   };
@@ -67,7 +92,7 @@ export type ExamAttemptPayload = {
 export type SaveAnswerPayload = {
   question_id?: string;
   questionId: string;
-  answer: string | string[];
+  answer: ExamAnswerValue;
   saved_at?: string;
   savedAt: string;
   lastQuestionId?: string;

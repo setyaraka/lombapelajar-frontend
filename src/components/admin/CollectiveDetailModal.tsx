@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Check, FileSpreadsheet, ImageIcon, X, XCircle } from "lucide-react";
+import { Check, FileSpreadsheet, ImageIcon, Pencil, X, XCircle } from "lucide-react";
 import LoadingButton from "../LoadingButton";
 import PaymentStatusPill from "../PaymentStatusPill";
 import RejectReasonModal from "../RejectReasonModal";
+import LevelEditModal from "./LevelEditModal";
 import PaymentProofModal, { type ProofData } from "../PaymentProofModal";
 import { formatDateTimeWIB } from "../../helper/date";
 import { getLevelTerms } from "../../helper/levelTerms";
@@ -38,6 +39,7 @@ export default function CollectiveDetailModal({
   const [proof, setProof] = useState<ProofData | null>(null);
   // Pembayaran yang sedang diisi alasan penolakannya (tombol Tolak di tabel)
   const [rejectPaymentId, setRejectPaymentId] = useState<string | null>(null);
+  const [editingLevel, setEditingLevel] = useState(false);
 
   useEffect(() => {
     if (!groupId) return;
@@ -135,6 +137,30 @@ export default function CollectiveDetailModal({
           await changeStatus(id, status, reason);
         }}
       />
+      <LevelEditModal
+        open={editingLevel && group !== null}
+        subtitle={group ? `${group.school} • ${group.competition.title}` : undefined}
+        currentLevel={group?.level ?? null}
+        levels={group?.competition.level ?? []}
+        hint="Jenjang semua siswa di rombongan ini ikut berubah. Ujian dari jenjang lama di lomba ini dilepas, lalu assign ulang ke ujian jenjang yang baru. Tidak bisa diubah kalau ada siswa yang sudah mulai mengerjakan ujian."
+        onClose={() => setEditingLevel(false)}
+        onConfirm={async (level) => {
+          if (!group) return;
+          try {
+            const res = await CollectiveAPI.adminUpdateLevel(group.id, level);
+            setGroup({ ...group, level: res.level });
+            toast.success(
+              res.removedAssignments > 0
+                ? `Jenjang rombongan diubah ke ${level}. ${res.removedAssignments} ujian jenjang lama dilepas, assign ulang ke ujian ${level}.`
+                : `Jenjang rombongan diubah ke ${level}`
+            );
+            onChanged?.();
+          } catch (err) {
+            toast.error(getErrorMessage(err));
+            throw err;
+          }
+        }}
+      />
       <RejectReasonModal
         open={rejectPaymentId !== null}
         subtitle={group ? `${group.registrant.name} • ${group.school}` : undefined}
@@ -176,7 +202,20 @@ export default function CollectiveDetailModal({
                 </div>
                 <div>
                   <small>Jenjang</small>
-                  <b>{group.level}</b>
+                  <b className="level-cell">
+                    {group.level}
+                    {(group.competition.level?.length ?? 0) > 1 && (
+                      <button
+                        type="button"
+                        className="icon-action edit level-edit-btn"
+                        title="Ubah jenjang rombongan"
+                        aria-label="Ubah jenjang rombongan"
+                        onClick={() => setEditingLevel(true)}
+                      >
+                        <Pencil size={14} />
+                      </button>
+                    )}
+                  </b>
                 </div>
                 <div>
                   <small>{terms.Mentor}</small>

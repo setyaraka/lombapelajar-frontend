@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
-type Option = { value: string; label: string };
+// `hint`: keterangan kecil di bawah label pilihan (mis. lomba & tahap ujian),
+// ikut dicari tapi tidak tampil di tombol pemicu
+type Option = { value: string; label: string; hint?: string };
 
 // Dropdown seragam untuk seluruh website (pengganti <select> bawaan browser):
 // klik untuk buka, pilihan bisa di-scroll, tertutup otomatis kalau diklik di
@@ -56,7 +58,9 @@ export default function SearchableDropdown({
   const triggerLabel = selected ? selected.label : (allLabel ?? placeholder);
   const isPlaceholder = !selected && !allLabel;
 
-  const filtered = options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()));
+  const filtered = options.filter((o) =>
+    `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(search.toLowerCase())
+  );
 
   const choose = (next: string) => {
     onChange(next);
@@ -133,7 +137,14 @@ export default function SearchableDropdown({
                 className={`sd-option${value === option.value ? " selected" : ""}`}
                 onClick={() => choose(option.value)}
               >
-                <span>{option.label}</span>
+                {option.hint ? (
+                  <span className="sd-option-body">
+                    <span>{option.label}</span>
+                    <span className="sd-option-hint">{option.hint}</span>
+                  </span>
+                ) : (
+                  <span>{option.label}</span>
+                )}
                 {value === option.value && <Check size={15} />}
               </button>
             ))}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
+import { AlertTriangle, ChevronLeft, ChevronRight, Send } from "lucide-react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { ExamSkeleton } from "../components/Skeleton";
@@ -9,10 +10,16 @@ import QuestionNavigator from "../components/exam/QuestionNavigator";
 import { useAnswerAutosave } from "../components/exam/AnswerAutosave";
 import { useExamGuard } from "../components/exam/ExamGuard";
 import { ExamResume } from "../components/exam/ExamResume";
-import { ExamAPI, type ExamAttemptPayload, type ExamQuestion } from "../services/exam.service";
+import {
+  ExamAPI,
+  isQuestionAnswered,
+  type ExamAnswerValue,
+  type ExamAttemptPayload,
+  type ExamQuestion,
+} from "../services/exam.service";
 import { renderFormattedText } from "../helper/format";
 
-type AnswerValue = string | string[];
+type AnswerValue = ExamAnswerValue;
 
 const normalizeInitialAnswers = (questions: ExamQuestion[]) =>
   questions.reduce<Record<string, AnswerValue>>((acc, question) => {
@@ -76,10 +83,9 @@ export default function ExamPage() {
   const activeQuestion = payload?.attempt.questions[activeIndex] || null;
 
   const answeredCount = payload
-    ? payload.attempt.questions.filter((question) => {
-        const answer = answers[question.id];
-        return Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
-      }).length
+    ? payload.attempt.questions.filter((question) =>
+        isQuestionAnswered(question, answers[question.id])
+      ).length
     : 0;
   const unansweredCount = payload ? payload.attempt.questions.length - answeredCount : 0;
 
@@ -142,25 +148,30 @@ export default function ExamPage() {
           {/* Aksi global (bukan per-soal), sengaja ditaruh di topbar yang
               sticky supaya selalu terlihat tanpa perlu scroll melewati
               panel Nomor Soal - terutama saat jumlah soalnya banyak. */}
-          <div className="exam-topbar-submit">
-            <span className="exam-topbar-submit-count">
-              {answeredCount} dari {payload.attempt.questions.length} soal terjawab
-            </span>
+          <div className="exam-topbar-right">
+            {/* Terjawab & Sisa Waktu memakai kotak "label + angka" yang sama */}
+            <div className="exam-stat">
+              <span>Terjawab</span>
+              <strong>
+                {answeredCount}/{payload.attempt.questions.length} soal
+              </strong>
+            </div>
+
+            <ExamTimer
+              serverTime={payload.serverTime}
+              expiredAt={payload.attempt.expiredAt}
+              onExpire={() => void submit(true)}
+            />
+
             <button
               type="button"
-              className="btn"
+              className="btn exam-submit-btn"
               disabled={submitting}
               onClick={() => setShowSubmitConfirm(true)}
             >
               {submitting ? "Mengumpulkan..." : "Submit Ujian"}
             </button>
           </div>
-
-          <ExamTimer
-            serverTime={payload.serverTime}
-            expiredAt={payload.attempt.expiredAt}
-            onExpire={() => void submit(true)}
-          />
         </div>
 
         <div className="exam-layout">
@@ -173,18 +184,80 @@ export default function ExamPage() {
 
           <section className="exam-question-panel">
             <div className="exam-question-header">
-              <span>Soal {activeIndex + 1}</span>
+              <span>
+                Soal {activeIndex + 1}{" "}
+                <span className="exam-question-of">dari {payload.attempt.questions.length}</span>
+              </span>
+              {/* Status simpan + jam terakhir tersimpan digabung di satu tempat */}
               <span className={`save-status ${autosave.status}`}>
-                {autosave.status === "saving" && "Saving..."}
-                {autosave.status === "saved" && "Saved"}
+                {autosave.status === "saving" && "Menyimpan..."}
                 {autosave.status === "queued" && "Menunggu koneksi"}
                 {autosave.status === "error" && "Gagal menyimpan"}
+                {(autosave.status === "saved" || autosave.status === "idle") &&
+                  savedAtMap[activeQuestion.id] &&
+                  `✓ Tersimpan ${new Date(savedAtMap[activeQuestion.id]).toLocaleTimeString("id-ID")}`}
               </span>
             </div>
 
             <p className="exam-question-text">{renderFormattedText(activeQuestion.text)}</p>
 
-            {activeQuestion.type === "ESSAY" ? (
+            {activeQuestion.type === "SHORT_ANSWER" ? (
+              // Isian singkat: satu baris, dinilai otomatis
+              <input
+                type="text"
+                className="exam-short-answer"
+                value={(answers[activeQuestion.id] as string) || ""}
+                onChange={(e) => handleAnswerChange(activeQuestion, e.target.value)}
+                placeholder="Tulis jawaban singkat..."
+                autoComplete="off"
+              />
+            ) : activeQuestion.type === "TRUE_FALSE" ? (
+              // Benar/Salah: satu baris per pernyataan, jawaban { idPernyataan: boolean }
+              <div className="tf-table-wrap">
+                <table className="tf-table tf-table-exam">
+                  <thead>
+                    <tr>
+                      <th className="tf-no">No</th>
+                      <th>Pernyataan</th>
+                      <th className="tf-choice">Benar</th>
+                      <th className="tf-choice">Salah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeQuestion.options.map((option, i) => {
+                      const current = answers[activeQuestion.id];
+                      const map =
+                        current && typeof current === "object" && !Array.isArray(current)
+                          ? current
+                          : {};
+                      const choose = (value: boolean) =>
+                        handleAnswerChange(activeQuestion, { ...map, [option.id]: value });
+                      return (
+                        <tr
+                          key={option.id}
+                          className={typeof map[option.id] === "boolean" ? "answered" : ""}
+                        >
+                          <td className="tf-no">{i + 1}</td>
+                          <td>{renderFormattedText(option.text)}</td>
+                          {[true, false].map((value) => (
+                            <td key={String(value)} className="tf-choice">
+                              <input
+                                type="radio"
+                                className="exam-radio"
+                                name={`${activeQuestion.id}-${option.id}`}
+                                checked={map[option.id] === value}
+                                onChange={() => choose(value)}
+                                aria-label={`Pernyataan ${i + 1}: ${value ? "Benar" : "Salah"}`}
+                              />
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : activeQuestion.type === "ESSAY" ? (
               <textarea
                 className="exam-essay"
                 value={(answers[activeQuestion.id] as string) || ""}
@@ -193,6 +266,11 @@ export default function ExamPage() {
               />
             ) : (
               <div className="exam-options">
+                {activeQuestion.type === "MULTIPLE_CHOICE" && (
+                  <p className="exam-multi-hint">
+                    Pilih semua jawaban yang benar (bisa lebih dari satu).
+                  </p>
+                )}
                 {activeQuestion.options.map((option) => {
                   const currentAnswer = answers[activeQuestion.id];
                   const checked = Array.isArray(currentAnswer)
@@ -224,8 +302,10 @@ export default function ExamPage() {
               </div>
             )}
 
+            {/* Sebelumnya di kiri, Berikutnya di kanan; di soal terakhir tombol
+                kanan disembunyikan karena submit cukup dari topbar */}
             <div className="exam-actions">
-              {activeIndex > 0 && (
+              {activeIndex > 0 ? (
                 <button
                   type="button"
                   className="btn secondary"
@@ -233,28 +313,25 @@ export default function ExamPage() {
                     handleSelectQuestion(payload.attempt.questions[activeIndex - 1].id)
                   }
                 >
+                  <ChevronLeft size={18} />
                   Sebelumnya
                 </button>
+              ) : (
+                <span />
               )}
-              {activeIndex < payload.attempt.questions.length - 1 && (
+              {activeIndex < payload.attempt.questions.length - 1 ? (
                 <button
                   type="button"
-                  className="btn secondary"
+                  className="btn"
                   onClick={() =>
                     handleSelectQuestion(payload.attempt.questions[activeIndex + 1].id)
                   }
                 >
                   Berikutnya
+                  <ChevronRight size={18} />
                 </button>
-              )}
+              ) : null}
             </div>
-
-            {savedAtMap[activeQuestion.id] && (
-              <p className="exam-saved-note">
-                Terakhir tersimpan{" "}
-                {new Date(savedAtMap[activeQuestion.id]).toLocaleTimeString("id-ID")}
-              </p>
-            )}
           </section>
         </div>
       </main>
@@ -268,10 +345,12 @@ export default function ExamPage() {
               <span
                 className={`exam-submit-modal-icon ${unansweredCount > 0 ? "warning" : "success"}`}
               >
-                {unansweredCount > 0 ? "!" : "✓"}
+                {unansweredCount > 0 ? <AlertTriangle size={24} /> : <Send size={22} />}
               </span>
               <h3>Kumpulkan Ujian?</h3>
-              <p>Periksa kembali sebelum mengumpulkan jawaban Anda.</p>
+              <p>
+                Setelah dikumpulkan, jawaban <b>tidak dapat diubah lagi</b>.
+              </p>
             </div>
 
             <div className="modal-body">
@@ -280,8 +359,8 @@ export default function ExamPage() {
               >
                 {unansweredCount > 0 ? (
                   <span>
-                    Masih ada <b>{unansweredCount}</b> dari {payload.attempt.questions.length} soal
-                    yang belum diisi.
+                    <b>{unansweredCount}</b> dari {payload.attempt.questions.length} soal belum
+                    dijawab.
                   </span>
                 ) : (
                   <span>
@@ -289,11 +368,6 @@ export default function ExamPage() {
                   </span>
                 )}
               </div>
-
-              <p className="exam-submit-modal-note">
-                Setelah dikumpulkan, ujian Anda dianggap selesai dan jawaban{" "}
-                <b>tidak dapat diubah lagi</b>.
-              </p>
             </div>
 
             <div className="modal-actions">

@@ -1,4 +1,4 @@
-import { Plus, Trophy } from "lucide-react";
+import { Pencil, Plus, Trash2, Trophy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import CreateCompetitionModal from "./CreateCompetitionModal";
 import CompetitionParticipantsModal, { type Participant } from "./CompetitionParticipantsModal";
@@ -180,7 +180,7 @@ export default function CompetitionsTab() {
 
       {/* TABLE */}
       <div className="card">
-        <table>
+        <table className="competitions-table">
           <thead>
             <tr>
               <th>Nama Lomba</th>
@@ -214,29 +214,39 @@ export default function CompetitionsTab() {
                   </td>
 
                   <td data-label="Status">
-                    <span className={`status ${c.status}`}>
+                    <span className={`status-pill ${c.status === "open" ? "approved" : "closed"}`}>
                       {c.status === "open" ? "Dibuka" : "Ditutup"}
                     </span>
                   </td>
 
                   <td data-label="Peserta">
-                    <button className="btn-link" onClick={() => openParticipants(c)}>
+                    <button
+                      className="btn-link participant-count-link"
+                      onClick={() => openParticipants(c)}
+                      title="Lihat peserta lomba ini"
+                    >
                       {c.participants}
                     </button>
                   </td>
 
                   <td data-label="Aksi" className="actions">
                     <button
-                      className="btn edit"
+                      type="button"
+                      className="icon-action edit"
+                      title="Edit lomba"
+                      aria-label={`Edit lomba ${c.title}`}
                       onClick={() => {
                         setEditingId(c.id);
                         setOpen(true);
                       }}
                     >
-                      Edit
+                      <Pencil size={16} />
                     </button>
                     <button
-                      className="btn reject"
+                      type="button"
+                      className="icon-action delete"
+                      title="Hapus lomba"
+                      aria-label={`Hapus lomba ${c.title}`}
                       onClick={async () => {
                         if (!confirm("Yakin hapus lomba?")) return;
 
@@ -249,7 +259,7 @@ export default function CompetitionsTab() {
                         }
                       }}
                     >
-                      Hapus
+                      <Trash2 size={16} />
                     </button>
                   </td>
                 </tr>

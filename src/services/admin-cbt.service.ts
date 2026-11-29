@@ -52,6 +52,8 @@ export interface CBTExam {
   description?: string | null;
   stageId?: string | null;
   competitionId?: string | null;
+  // Jenjang ujian (null = semua jenjang)
+  level?: string | null;
   startAt: string;
   endAt: string;
   durationMinutes: number;
@@ -65,7 +67,7 @@ export interface CBTExam {
   createdAt: string;
   updatedAt: string;
   stage?: CBTStage | null;
-  competition?: { id: string; title: string } | null;
+  competition?: { id: string; title: string; level?: string[] } | null;
   _count?: {
     assignments: number;
     questions: number;
@@ -90,6 +92,7 @@ export interface CBTParticipant {
     exam: {
       id: string;
       title: string;
+      level?: string | null;
       competition?: { id: string; title: string } | null;
     };
   }[];
@@ -99,6 +102,8 @@ export interface CBTParticipant {
   // user yang sama daftar di beberapa lomba berbeda.
   user?: {
     registrations?: {
+      // Jenjang pendaftaran di lomba ini (penentu ujian yang bisa di-assign)
+      level?: string | null;
       competition: { id: string; title: string };
     }[];
   } | null;
@@ -111,11 +116,22 @@ export interface CBTQuestionOption {
   position: number;
 }
 
+// SINGLE_CHOICE: PG 1 kunci; MULTIPLE_CHOICE: PG kompleks (>1 kunci);
+// SHORT_ANSWER: isian singkat (otomatis, bisa >1 jawaban benar);
+// TRUE_FALSE: tabel pernyataan, options = pernyataan, isCorrect = kunci Benar;
+// ESSAY: dinilai manual oleh admin.
+export type CBTQuestionType =
+  | "SINGLE_CHOICE"
+  | "MULTIPLE_CHOICE"
+  | "SHORT_ANSWER"
+  | "ESSAY"
+  | "TRUE_FALSE";
+
 export interface CBTQuestion {
   id: string;
   examId: string;
   text: string;
-  type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "ESSAY";
+  type: CBTQuestionType;
   points: number;
   position: number;
   createdAt: string;
@@ -133,6 +149,7 @@ export interface CBTMonitoringData {
   exam: {
     id: string;
     title: string;
+    level?: string | null;
   };
   // Nama lomba/kompetisi exam ini — null kalau exam belum tergabung ke kompetisi manapun.
   competitionTitle: string | null;
@@ -145,9 +162,13 @@ export interface CBTMonitoringData {
 
 export interface CBTResultData {
   id: string;
+  // Jawaban esai yang belum dinilai admin pada attempt ini
+  pendingEssayCount?: number;
   participantName: string;
   participantNumber: string;
   examTitle: string;
+  // Jenjang ujian (null = semua jenjang)
+  level?: string | null;
   // Nama lomba/kompetisi exam ini — null kalau exam belum tergabung ke kompetisi manapun.
   competitionTitle: string | null;
   score: number | null;
@@ -167,7 +188,10 @@ export interface CBTEssayAnswer {
   answerId: string | null;
   questionId: string;
   text: string;
+  type?: "SHORT_ANSWER" | "ESSAY";
   points: number;
+  // Semua jawaban benar isian singkat (kosong untuk esai)
+  answerKeys?: string[];
   answerKey: string | null;
   submittedAnswer: string;
   isCorrect: boolean | null;
@@ -217,6 +241,8 @@ export const AdminCBTAPI = {
     const res = await api.post<{
       stageId: string;
       participantsRanked: number;
+      // Jumlah kelompok ranking (lomba + jenjang)
+      groups?: number;
       attemptsUpdated: number;
     }>(`/admin/cbt/stages/${stageId}/recompute-ranking`);
     return res.data;
@@ -301,8 +327,16 @@ export const AdminCBTAPI = {
     stageId?: string;
     examIds?: string[];
     examId?: string;
+    competitionId?: string;
+    sourceStageId?: string;
+    // Lanjutkan dari tahap sebelumnya: hanya peserta berstatus Lulus
+    onlyPassed?: boolean;
   }) => {
-    const res = await api.post<{ assigned: number }>("/admin/cbt/assignments", data);
+    // skipped = kombinasi peserta-ujian yang dilewati karena jenjang tidak cocok
+    const res = await api.post<{ assigned: number; skipped?: number }>(
+      "/admin/cbt/assignments",
+      data
+    );
     return res.data;
   },
 

@@ -1,9 +1,13 @@
-import type { ExamQuestion } from "../../services/exam.service";
+import {
+  isQuestionAnswered,
+  type ExamAnswerValue,
+  type ExamQuestion,
+} from "../../services/exam.service";
 
 type Props = {
   questions: ExamQuestion[];
   activeQuestionId: string;
-  answers: Record<string, string | string[]>;
+  answers: Record<string, ExamAnswerValue>;
   onSelect: (questionId: string) => void;
 };
 
@@ -18,8 +22,7 @@ export default function QuestionNavigator({
       <div className="question-navigator-title">Nomor Soal</div>
       <div className="question-grid">
         {questions.map((question, index) => {
-          const answer = answers[question.id];
-          const answered = Array.isArray(answer) ? answer.length > 0 : Boolean(answer);
+          const answered = isQuestionAnswered(question, answers[question.id]);
           const active = question.id === activeQuestionId;
 
           return (

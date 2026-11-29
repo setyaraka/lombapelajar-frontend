@@ -6,6 +6,7 @@ import { getCompetitions } from "../services/competition.service";
 import Pagination from "../components/Pagination";
 import RowsPerPage from "../components/RowsPerPage";
 import SearchableDropdown from "../components/SearchableDropdown";
+import FileUploadField from "../components/FileUploadField";
 import TableStateRow from "../components/TableStateRow";
 import { Skeleton, SkeletonLines, TableSkeleton } from "../components/Skeleton";
 import { renderFormattedText } from "../helper/format";
@@ -20,6 +21,7 @@ import type {
   CBTParticipant,
   CBTQuestion,
   CBTQuestionOption,
+  CBTQuestionType,
   CBTMonitoringData,
   CBTResultData,
   CBTEssayAnswer,
@@ -44,6 +46,11 @@ import {
   ChevronDown,
   FileSpreadsheet,
   LayoutDashboard,
+  Info,
+  AlertTriangle,
+  FileText,
+  FileUp,
+  Link2,
 } from "lucide-react";
 
 type SubTab =
@@ -80,6 +87,13 @@ function getErrorMessage(err: unknown, fallback: string): string {
 // QuestionsView, yang jadi acuan tampilan ini — versi ini tidak butuh
 // pencarian server-side/paginasi karena daftar ujiannya sudah dimuat penuh
 // oleh view pemanggilnya).
+// Nama ujian di semua dropdown: "Judul (Jenjang) - Lomba", supaya ujian per
+// jenjang dengan judul sama tetap bisa dibedakan.
+const examDisplayName = (exam: CBTExam) =>
+  `${exam.title}${exam.level ? ` (${exam.level})` : ""}${
+    exam.competition ? ` - ${exam.competition.title}` : ""
+  }`;
+
 function ExamPickerDropdown({
   exams,
   selectedExamId,
@@ -94,8 +108,7 @@ function ExamPickerDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const examLabel = (exam: CBTExam) =>
-    `${exam.title}${exam.competition ? ` - ${exam.competition.title}` : ""}`;
+  const examLabel = examDisplayName;
 
   const selected = exams.find((exam) => exam.id === selectedExamId);
   const triggerLabel = selected ? examLabel(selected) : allLabel;
@@ -331,7 +344,7 @@ function DashboardView() {
         <Skeleton width={200} height={26} radius={10} />
         <div className="cbt-stat-skeleton">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} height={104} radius={12} />
+            <Skeleton key={i} height={76} radius={12} />
           ))}
         </div>
         <TableSkeleton rows={4} columns={4} label="Memuat statistik" />
@@ -343,9 +356,9 @@ function DashboardView() {
   const cardStyle = {
     backgroundColor: "#ffffff",
     borderRadius: "12px",
-    padding: "1.5rem",
+    padding: "0.85rem 1rem",
     boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1)",
-    borderLeft: "5px solid #2EC4B6",
+    borderLeft: "4px solid #2EC4B6",
     display: "flex",
     flexDirection: "column" as const,
     justifyContent: "space-between",
@@ -360,50 +373,91 @@ function DashboardView() {
         Dashboard CBT
       </h2>
       <div
+        // 5 kartu ringkas dalam satu baris di desktop, turun otomatis di layar kecil
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "1.5rem",
-          marginBottom: "3rem",
+          gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+          gap: "1rem",
+          marginBottom: "2rem",
         }}
       >
         <div style={{ ...cardStyle, borderLeftColor: "#3b82f6" }}>
-          <span style={{ fontSize: "0.875rem", color: "#64748b", fontWeight: 500 }}>
+          <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>
             Total Peserta
           </span>
-          <span style={{ fontSize: "2rem", fontWeight: 800, color: "#1e3a8a", margin: "0.5rem 0" }}>
+          <span
+            style={{
+              fontSize: "1.6rem",
+              fontWeight: 800,
+              color: "#1e3a8a",
+              marginTop: "0.25rem",
+              lineHeight: 1.2,
+            }}
+          >
             {data.stats.totalParticipants}
           </span>
         </div>
         <div style={{ ...cardStyle, borderLeftColor: "#10b981" }}>
-          <span style={{ fontSize: "0.875rem", color: "#64748b", fontWeight: 500 }}>
+          <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>
             Ujian Aktif Saat Ini
           </span>
-          <span style={{ fontSize: "2rem", fontWeight: 800, color: "#065f46", margin: "0.5rem 0" }}>
+          <span
+            style={{
+              fontSize: "1.6rem",
+              fontWeight: 800,
+              color: "#065f46",
+              marginTop: "0.25rem",
+              lineHeight: 1.2,
+            }}
+          >
             {data.stats.activeExams}
           </span>
         </div>
         <div style={{ ...cardStyle, borderLeftColor: "#f59e0b" }}>
-          <span style={{ fontSize: "0.875rem", color: "#64748b", fontWeight: 500 }}>
+          <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>
             Ujian Yang Akan Datang
           </span>
-          <span style={{ fontSize: "2rem", fontWeight: 800, color: "#92400e", margin: "0.5rem 0" }}>
+          <span
+            style={{
+              fontSize: "1.6rem",
+              fontWeight: 800,
+              color: "#92400e",
+              marginTop: "0.25rem",
+              lineHeight: 1.2,
+            }}
+          >
             {data.stats.upcomingExams}
           </span>
         </div>
         <div style={{ ...cardStyle, borderLeftColor: "#8b5cf6" }}>
-          <span style={{ fontSize: "0.875rem", color: "#64748b", fontWeight: 500 }}>
+          <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>
             Sedang Mengerjakan
           </span>
-          <span style={{ fontSize: "2rem", fontWeight: 800, color: "#5b21b6", margin: "0.5rem 0" }}>
+          <span
+            style={{
+              fontSize: "1.6rem",
+              fontWeight: 800,
+              color: "#5b21b6",
+              marginTop: "0.25rem",
+              lineHeight: 1.2,
+            }}
+          >
             {data.stats.inProgress}
           </span>
         </div>
         <div style={{ ...cardStyle, borderLeftColor: "#ec4899" }}>
-          <span style={{ fontSize: "0.875rem", color: "#64748b", fontWeight: 500 }}>
+          <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: 500 }}>
             Selesai / Auto Submitted
           </span>
-          <span style={{ fontSize: "2rem", fontWeight: 800, color: "#9d174d", margin: "0.5rem 0" }}>
+          <span
+            style={{
+              fontSize: "1.6rem",
+              fontWeight: 800,
+              color: "#9d174d",
+              marginTop: "0.25rem",
+              lineHeight: 1.2,
+            }}
+          >
             {data.stats.finished}
           </span>
         </div>
@@ -536,7 +590,8 @@ function StagesView() {
     id: "",
     name: "",
     description: "",
-    position: 0,
+    // number | "" supaya input bisa dikosongkan saat mengetik ulang
+    position: 0 as number | "",
     isActive: true,
   });
 
@@ -562,10 +617,13 @@ function StagesView() {
 
     try {
       if (formData.id) {
-        await AdminCBTAPI.updateStage(formData.id, formData);
+        await AdminCBTAPI.updateStage(formData.id, {
+          ...formData,
+          position: formData.position || 0,
+        });
         toast.success("Tahapan berhasil diperbarui");
       } else {
-        await AdminCBTAPI.createStage(formData);
+        await AdminCBTAPI.createStage({ ...formData, position: formData.position || 0 });
         toast.success("Tahapan berhasil dibuat");
       }
       setShowModal(false);
@@ -713,14 +771,14 @@ function StagesView() {
               backgroundColor: "#fff",
               padding: "2rem",
               borderRadius: "16px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               width: "100%",
               maxWidth: "480px",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1.5rem" }}>
-              {formData.id ? "Edit" : "Tambah"} Tahapan
-            </h3>
-            <form onSubmit={handleSubmit}>
+            <h3 className="cbt-modal-title">{formData.id ? "Edit" : "Tambah"} Tahapan</h3>
+            <form className="cbt-form" onSubmit={handleSubmit}>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Nama Tahapan
@@ -729,12 +787,7 @@ function StagesView() {
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="cbt-input"
                   placeholder="Contoh: Penyisihan, Semifinal, Final"
                 />
               </div>
@@ -745,13 +798,8 @@ function StagesView() {
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    minHeight: "80px",
-                  }}
+                  className="cbt-input"
+                  style={{ minHeight: "80px" }}
                 />
               </div>
               <div style={{ marginBottom: "1rem" }}>
@@ -759,17 +807,15 @@ function StagesView() {
                   Posisi Urutan
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={formData.position}
-                  onChange={(e) =>
-                    setFormData({ ...formData, position: parseInt(e.target.value) || 0 })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    setFormData({ ...formData, position: digits === "" ? "" : Number(digits) });
                   }}
+                  className="cbt-input"
+                  placeholder="0"
                 />
               </div>
               <div
@@ -833,7 +879,11 @@ function StagesView() {
 function ExamsView() {
   const [exams, setExams] = useState<CBTExam[]>([]);
   const [stages, setStages] = useState<CBTStage[]>([]);
-  const [competitions, setCompetitions] = useState<Array<{ id: string; title: string }>>([]);
+  const [competitions, setCompetitions] = useState<
+    Array<{ id: string; title: string; level?: string[] }>
+  >([]);
+  // Jenjang lomba yang dipilih di form ujian (isi dropdown Jenjang)
+  const [compLevels, setCompLevels] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState("");
@@ -876,14 +926,19 @@ function ExamsView() {
     description: "",
     stageId: "",
     competitionId: "",
+    level: "",
     startAt: "",
-    durationMinutes: 120,
+    // "" saat input dikosongkan (diketik ulang), divalidasi saat simpan
+    durationMinutes: "" as number | "",
     status: "DRAFT" as "DRAFT" | "ACTIVE" | "INACTIVE" | "ARCHIVED",
     isActive: false,
     maxAttempts: 1,
     randomizeQuestions: true,
     randomizeOptions: true,
   });
+  // Waktu mulai ujian sebelum diedit - ujian lama yang tanggalnya sudah lewat
+  // tetap boleh disimpan (mis. cuma ganti deskripsi) selama waktunya tidak diubah
+  const [originalStartAt, setOriginalStartAt] = useState("");
 
   const fetchExams = useCallback(async () => {
     try {
@@ -961,13 +1016,20 @@ function ExamsView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) return toast.error("Judul ujian harus diisi");
-    if (!formData.startAt) return toast.error("Tanggal & jam mulai harus ditentukan");
+    const [datePart, timePart] = formData.startAt.split("T");
+    if (!datePart) return toast.error("Tanggal mulai harus diisi");
+    if (!timePart) return toast.error("Jam mulai harus diisi");
+    if (!formData.durationMinutes) return toast.error("Durasi harus diisi (minimal 1 menit)");
+    if (formData.startAt !== originalStartAt && new Date(formData.startAt) < new Date())
+      return toast.error("Waktu mulai ujian tidak boleh sebelum waktu sekarang");
 
     try {
       const payload = {
         ...formData,
         stageId: formData.stageId || null,
         competitionId: formData.competitionId || null,
+        level: formData.level || null,
+        durationMinutes: Number(formData.durationMinutes),
         startAt: new Date(formData.startAt).toISOString(),
       };
 
@@ -990,12 +1052,14 @@ function ExamsView() {
     // toISOString() di sini bakal ngasih jam UTC, bukan jam lokal yang
     // sebenarnya diinput admin)
     const localStartAt = exam.startAt ? toLocalDatetimeInputValue(new Date(exam.startAt)) : "";
+    setOriginalStartAt(localStartAt);
     setFormData({
       id: exam.id,
       title: exam.title,
       description: exam.description || "",
       stageId: exam.stageId || "",
       competitionId: exam.competitionId || "",
+      level: exam.level || "",
       startAt: localStartAt,
       durationMinutes: exam.durationMinutes,
       status: exam.status,
@@ -1005,6 +1069,7 @@ function ExamsView() {
       randomizeOptions: exam.randomizeOptions,
     });
     setSelectedCompTitle(exam.competition?.title || "");
+    setCompLevels(exam.competition?.level || []);
     setCompSearch("");
     setCompPage(1);
     setShowCompDropdown(false);
@@ -1085,8 +1150,9 @@ function ExamsView() {
                 description: "",
                 stageId: "",
                 competitionId: "",
+                level: "",
                 startAt: "",
-                durationMinutes: 120,
+                durationMinutes: "",
                 status: "DRAFT",
                 isActive: false,
                 maxAttempts: 1,
@@ -1094,9 +1160,11 @@ function ExamsView() {
                 randomizeOptions: true,
               });
               setSelectedCompTitle("");
+              setCompLevels([]);
               setCompSearch("");
               setCompPage(1);
               setShowCompDropdown(false);
+              setOriginalStartAt("");
               setShowModal(true);
             }}
           >
@@ -1191,6 +1259,11 @@ function ExamsView() {
                           >
                             Kompetisi: {exam.competition.title}
                           </div>
+                        )}
+                        {exam.competition && (
+                          <span className={`exam-level-badge${exam.level ? "" : " all"}`}>
+                            {exam.level ? `Jenjang ${exam.level}` : "Semua Jenjang"}
+                          </span>
                         )}
                       </td>
                       <td style={{ padding: "1rem" }}>
@@ -1339,154 +1412,120 @@ function ExamsView() {
               padding: "2rem",
               borderRadius: "16px",
               width: "100%",
-              maxWidth: "560px",
+              maxWidth: "720px",
               maxHeight: "90vh",
               overflowY: "auto",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1.5rem" }}>
-              {formData.id ? "Edit" : "Buat"} Ujian
-            </h3>
-            <form onSubmit={handleSubmit}>
+            <h3 className="cbt-modal-title">{formData.id ? "Edit" : "Buat"} Ujian</h3>
+            <form className="cbt-form" onSubmit={handleSubmit}>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Nama Ujian
+                  <span className="required">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="cbt-input"
+                  placeholder="Contoh: TKD Matematika"
                   required
                 />
               </div>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Deskripsi
+                  <span className="optional-tag">(opsional)</span>
                 </label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    minHeight: "60px",
-                  }}
+                  className="cbt-input"
+                  placeholder="Keterangan singkat ujian"
+                  style={{ minHeight: "60px" }}
                 />
               </div>
-              <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
-                  Tahap Ujian
-                </label>
-                <SearchableDropdown
-                  allLabel="-- Pilih Tahapan --"
-                  searchPlaceholder="Cari tahapan..."
-                  value={formData.stageId}
-                  onChange={(v) => setFormData({ ...formData, stageId: v })}
-                  options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
-                />
-              </div>
-              <div ref={compDropdownRef} style={{ marginBottom: "1rem", position: "relative" }}>
-                <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
-                  Kompetisi (Lomba)
-                </label>
-                <div
-                  onClick={() => setShowCompDropdown(!showCompDropdown)}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    backgroundColor: "#fff",
-                    cursor: "pointer",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <span style={{ color: selectedCompTitle ? "#0f172a" : "#94a3b8" }}>
-                    {selectedCompTitle || "-- Pilih Kompetisi (Opsional) --"}
-                  </span>
-                  <ChevronDown size={16} color="#64748b" />
+              {/* Tahap, Lomba, Jenjang sebaris (2-3 kolom) supaya modal tidak terlalu panjang */}
+              <div className="cbt-form-grid">
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
+                    Tahap Ujian
+                    <span className="optional-tag">(opsional)</span>
+                  </label>
+                  <SearchableDropdown
+                    allLabel="-- Pilih Tahapan --"
+                    searchPlaceholder="Cari tahapan..."
+                    value={formData.stageId}
+                    onChange={(v) => setFormData({ ...formData, stageId: v })}
+                    options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
+                  />
                 </div>
-
-                {showCompDropdown && (
+                <div ref={compDropdownRef} style={{ position: "relative" }}>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
+                    Kompetisi (Lomba)
+                    <span className="optional-tag">(opsional)</span>
+                  </label>
                   <div
-                    style={{
-                      position: "absolute",
-                      top: "100%",
-                      left: 0,
-                      width: "100%",
-                      backgroundColor: "#fff",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "8px",
-                      marginTop: "4px",
-                      zIndex: 1100,
-                      boxShadow:
-                        "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-                      padding: "0.75rem",
-                    }}
+                    onClick={() => setShowCompDropdown(!showCompDropdown)}
+                    className="cbt-input cbt-select-trigger"
                   >
-                    <input
-                      type="text"
-                      placeholder="Cari kompetisi..."
-                      value={compSearch}
-                      onChange={(e) => {
-                        setCompSearch(e.target.value);
-                        setCompPage(1);
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      style={{
-                        width: "100%",
-                        padding: "0.5rem 0.75rem",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        marginBottom: "0.5rem",
-                        fontSize: "0.875rem",
-                      }}
-                    />
+                    <span style={{ color: selectedCompTitle ? "#0f172a" : "#94a3b8" }}>
+                      {selectedCompTitle || "-- Pilih Kompetisi --"}
+                    </span>
+                    <ChevronDown size={16} color="#64748b" />
+                  </div>
 
+                  {showCompDropdown && (
                     <div
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "2px",
-                        maxHeight: "200px",
-                        overflowY: "auto",
+                        position: "absolute",
+                        top: "100%",
+                        left: 0,
+                        width: "100%",
+                        backgroundColor: "#fff",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "8px",
+                        marginTop: "4px",
+                        zIndex: 1100,
+                        boxShadow:
+                          "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                        padding: "0.75rem",
                       }}
                     >
-                      <div
-                        onClick={() => {
-                          setFormData({ ...formData, competitionId: "" });
-                          setSelectedCompTitle("");
-                          setShowCompDropdown(false);
+                      <input
+                        type="text"
+                        placeholder="Cari kompetisi..."
+                        value={compSearch}
+                        onChange={(e) => {
+                          setCompSearch(e.target.value);
+                          setCompPage(1);
                         }}
+                        onClick={(e) => e.stopPropagation()}
                         style={{
+                          width: "100%",
                           padding: "0.5rem 0.75rem",
-                          borderRadius: "4px",
-                          cursor: "pointer",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          marginBottom: "0.5rem",
                           fontSize: "0.875rem",
-                          color: "#ef4444",
-                          fontWeight: 500,
-                          backgroundColor:
-                            formData.competitionId === "" ? "#fef2f2" : "transparent",
+                        }}
+                      />
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "2px",
+                          maxHeight: "200px",
+                          overflowY: "auto",
                         }}
                       >
-                        -- Kosongkan / Tanpa Kompetisi --
-                      </div>
-                      {competitions.map((comp) => (
                         <div
-                          key={comp.id}
                           onClick={() => {
-                            setFormData({ ...formData, competitionId: comp.id });
-                            setSelectedCompTitle(comp.title);
+                            setFormData({ ...formData, competitionId: "", level: "" });
+                            setSelectedCompTitle("");
+                            setCompLevels([]);
                             setShowCompDropdown(false);
                           }}
                           style={{
@@ -1494,96 +1533,154 @@ function ExamsView() {
                             borderRadius: "4px",
                             cursor: "pointer",
                             fontSize: "0.875rem",
+                            color: "#ef4444",
+                            fontWeight: 500,
                             backgroundColor:
-                              formData.competitionId === comp.id ? "#f1f5f9" : "transparent",
+                              formData.competitionId === "" ? "#fef2f2" : "transparent",
                           }}
                         >
-                          {comp.title}
+                          -- Kosongkan / Tanpa Kompetisi --
                         </div>
-                      ))}
-                      {competitions.length === 0 && (
+                        {competitions.map((comp) => (
+                          <div
+                            key={comp.id}
+                            onClick={() => {
+                              // Ganti lomba = jenjang lama belum tentu ada, reset
+                              setFormData({
+                                ...formData,
+                                competitionId: comp.id,
+                                level: comp.id === formData.competitionId ? formData.level : "",
+                              });
+                              setSelectedCompTitle(comp.title);
+                              setCompLevels(comp.level || []);
+                              setShowCompDropdown(false);
+                            }}
+                            style={{
+                              padding: "0.5rem 0.75rem",
+                              borderRadius: "4px",
+                              cursor: "pointer",
+                              fontSize: "0.875rem",
+                              backgroundColor:
+                                formData.competitionId === comp.id ? "#f1f5f9" : "transparent",
+                            }}
+                          >
+                            {comp.title}
+                          </div>
+                        ))}
+                        {competitions.length === 0 && (
+                          <div
+                            style={{
+                              padding: "0.5rem 0.75rem",
+                              fontSize: "0.875rem",
+                              color: "#64748b",
+                              textAlign: "center",
+                            }}
+                          >
+                            Tidak ditemukan kompetisi
+                          </div>
+                        )}
+                      </div>
+
+                      {compMeta && compMeta.totalPages > 1 && (
                         <div
                           style={{
-                            padding: "0.5rem 0.75rem",
-                            fontSize: "0.875rem",
-                            color: "#64748b",
-                            textAlign: "center",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginTop: "0.75rem",
+                            borderTop: "1px solid #f1f5f9",
+                            paddingTop: "0.5rem",
+                            fontSize: "0.75rem",
                           }}
                         >
-                          Tidak ditemukan kompetisi
+                          <button
+                            type="button"
+                            disabled={compPage <= 1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCompPage(compPage - 1);
+                            }}
+                            style={{
+                              padding: "0.25rem 0.5rem",
+                              borderRadius: "4px",
+                              border: "1px solid #cbd5e1",
+                              background: "#fff",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Prev
+                          </button>
+                          <span>
+                            Hal {compPage} dari {compMeta.totalPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={compPage >= compMeta.totalPages}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCompPage(compPage + 1);
+                            }}
+                            style={{
+                              padding: "0.25rem 0.5rem",
+                              borderRadius: "4px",
+                              border: "1px solid #cbd5e1",
+                              background: "#fff",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Next
+                          </button>
                         </div>
                       )}
                     </div>
-
-                    {compMeta && compMeta.totalPages > 1 && (
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginTop: "0.75rem",
-                          borderTop: "1px solid #f1f5f9",
-                          paddingTop: "0.5rem",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        <button
-                          type="button"
-                          disabled={compPage <= 1}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCompPage(compPage - 1);
-                          }}
-                          style={{
-                            padding: "0.25rem 0.5rem",
-                            borderRadius: "4px",
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Prev
-                        </button>
-                        <span>
-                          Hal {compPage} dari {compMeta.totalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={compPage >= compMeta.totalPages}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCompPage(compPage + 1);
-                          }}
-                          style={{
-                            padding: "0.25rem 0.5rem",
-                            borderRadius: "4px",
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Next
-                        </button>
-                      </div>
-                    )}
+                  )}
+                </div>
+                {formData.competitionId && compLevels.length > 0 && (
+                  <div>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
+                      Jenjang
+                      <span className="optional-tag">(opsional)</span>
+                    </label>
+                    <SearchableDropdown
+                      // "" = Semua Jenjang adalah pilihan sungguhan, jangan diabu-abukan
+                      className="sd-value-all"
+                      allLabel="Semua Jenjang"
+                      searchable={false}
+                      value={formData.level}
+                      onChange={(v) => setFormData({ ...formData, level: v })}
+                      options={compLevels.map((level) => ({ value: level, label: level }))}
+                    />
                   </div>
                 )}
               </div>
-              <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem" }}>
-                <div style={{ flex: 1 }}>
+              {formData.competitionId && compLevels.length > 0 && (
+                <p className="form-hint-text" style={{ margin: "-0.5rem 0 1rem" }}>
+                  Peserta hanya mendapat ujian sesuai jenjang pendaftarannya. Buat 1 ujian per
+                  jenjang kalau soal atau jadwalnya berbeda; ranking & kelulusan dihitung per
+                  jenjang.
+                </p>
+              )}
+              <div className="cbt-form-schedule">
+                <div>
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                     Tanggal Mulai
+                    <span className="required">*</span>
                   </label>
                   <div className="exam-start-date-cell">
                     <DatePicker
-                      selected={formData.startAt ? new Date(formData.startAt) : null}
+                      selected={
+                        formData.startAt.split("T")[0]
+                          ? new Date(`${formData.startAt.split("T")[0]}T00:00`)
+                          : null
+                      }
                       onChange={(date: Date | null) => {
-                        const timePart = formData.startAt.split("T")[1] || "00:00";
+                        const timePart = formData.startAt.split("T")[1] || "";
                         setFormData({
                           ...formData,
                           startAt: date ? `${toLocalYMD(date)}T${timePart}` : "",
                         });
                       }}
+                      minDate={new Date()}
                       locale={localeId}
                       dateFormat="dd/MM/yyyy"
                       placeholderText="Tanggal Mulai"
@@ -1592,110 +1689,161 @@ function ExamsView() {
                     />
                   </div>
                 </div>
-                <div style={{ flex: 1 }}>
+                <div>
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                     Jam Mulai
+                    <span className="required">*</span>
                   </label>
-                  <input
-                    type="time"
-                    value={formData.startAt.split("T")[1] || ""}
-                    onChange={(e) => {
-                      const datePart = formData.startAt.split("T")[0] || toLocalYMD(new Date());
-                      setFormData({ ...formData, startAt: `${datePart}T${e.target.value}` });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                    }}
-                    required
-                  />
+                  {/* Pemilih jam memakai DatePicker juga (mode jam saja) supaya
+                      tampilan & placeholder-nya sama dengan Tanggal Mulai */}
+                  <div className="exam-start-date-cell">
+                    <DatePicker
+                      selected={
+                        formData.startAt.split("T")[1]
+                          ? new Date(`2000-01-01T${formData.startAt.split("T")[1]}`)
+                          : null
+                      }
+                      onChange={(date: Date | null) => {
+                        const datePart = formData.startAt.split("T")[0] || toLocalYMD(new Date());
+                        const time = date
+                          ? `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
+                          : "";
+                        setFormData({ ...formData, startAt: `${datePart}T${time}` });
+                      }}
+                      showTimeSelect
+                      showTimeSelectOnly
+                      // Kalau tanggalnya hari ini, jam yang sudah lewat tidak bisa dipilih
+                      {...(formData.startAt.split("T")[0] === toLocalYMD(new Date())
+                        ? {
+                            minTime: new Date(),
+                            maxTime: new Date(new Date().setHours(23, 59, 0, 0)),
+                          }
+                        : {})}
+                      timeIntervals={5}
+                      timeCaption="Jam"
+                      dateFormat="HH:mm"
+                      timeFormat="HH:mm"
+                      locale={localeId}
+                      placeholderText="Jam Mulai"
+                      className="datepicker-input"
+                    />
+                  </div>
                 </div>
-                <div style={{ width: "150px" }}>
+                <div className="cbt-form-duration">
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                     Durasi (menit)
+                    <span className="required">*</span>
                   </label>
+                  {/* Input teks + filter angka (bukan type="number") supaya bisa
+                      dikosongkan lalu diketik ulang, tanpa angka 0 yang tidak bisa dihapus */}
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.durationMinutes}
-                    onChange={(e) =>
-                      setFormData({ ...formData, durationMinutes: parseInt(e.target.value) || 0 })
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                      setFormData({
+                        ...formData,
+                        durationMinutes: digits === "" ? "" : Number(digits),
+                      });
                     }}
-                    required
+                    className="cbt-input"
+                    placeholder="Contoh: 120"
                   />
                 </div>
               </div>
-              <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem" }}>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.randomizeQuestions}
-                    onChange={(e) =>
-                      setFormData({ ...formData, randomizeQuestions: e.target.checked })
-                    }
-                  />
-                  Acak Soal
-                </label>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.randomizeOptions}
-                    onChange={(e) =>
-                      setFormData({ ...formData, randomizeOptions: e.target.checked })
-                    }
-                  />
-                  Acak Opsi Jawaban
-                </label>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  style={{
-                    padding: "0.5rem 1rem",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "8px",
-                    backgroundColor: "#fff",
-                    cursor: "pointer",
-                  }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    padding: "0.5rem 1rem",
-                    border: "none",
-                    borderRadius: "8px",
-                    backgroundColor: "#2EC4B6",
-                    color: "#fff",
-                    cursor: "pointer",
-                    fontWeight: 600,
-                  }}
-                >
-                  Simpan
-                </button>
+              {/* Opsi acak & tombol aksi dalam satu baris */}
+              <div className="cbt-form-footer">
+                <div className="cbt-form-random">
+                  <div className="cbt-form-checks">
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formData.randomizeQuestions}
+                        onChange={(e) =>
+                          setFormData({ ...formData, randomizeQuestions: e.target.checked })
+                        }
+                      />
+                      Acak Soal
+                      <span
+                        className="cbt-info-tip"
+                        tabIndex={0}
+                        aria-label="Info Acak Soal"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <Info size={15} />
+                        <span role="tooltip">
+                          Urutan nomor soal diacak berbeda untuk tiap peserta.
+                        </span>
+                      </span>
+                    </label>
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={formData.randomizeOptions}
+                        onChange={(e) =>
+                          setFormData({ ...formData, randomizeOptions: e.target.checked })
+                        }
+                      />
+                      Acak Opsi Jawaban
+                      <span
+                        className="cbt-info-tip"
+                        tabIndex={0}
+                        aria-label="Info Acak Opsi Jawaban"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        <Info size={15} />
+                        <span role="tooltip">
+                          Urutan pilihan (PG &amp; PG Kompleks) dan urutan pernyataan Benar/Salah
+                          diacak berbeda untuk tiap peserta.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    style={{
+                      padding: "0.5rem 1rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      backgroundColor: "#fff",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    style={{
+                      padding: "0.5rem 1rem",
+                      border: "none",
+                      borderRadius: "8px",
+                      backgroundColor: "#2EC4B6",
+                      color: "#fff",
+                      cursor: "pointer",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Simpan
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1726,6 +1874,8 @@ function ParticipantsView() {
   // Filter tabel: Lomba, Tahap, dan status assign (sudah/belum di-assign ke
   // ujian/tahap manapun).
   const [competitionFilter, setCompetitionFilter] = useState("");
+  // Jenjang pendaftaran (dicocokkan dengan lomba yang difilter, kalau ada)
+  const [levelFilter, setLevelFilter] = useState("");
   const [stageFilter, setStageFilter] = useState("");
   const [assignedFilter, setAssignedFilter] = useState<"" | "true" | "false">("");
   const [selectingAll, setSelectingAll] = useState(false);
@@ -1749,6 +1899,7 @@ function ParticipantsView() {
     assignType: "stage_competition" as "exam" | "stage_competition",
     competitionId: "",
     sourceStageId: "",
+    onlyPassed: true,
   });
 
   const [registeredUsers, setRegisteredUsers] = useState<CBTRegisteredUser[]>([]);
@@ -1763,6 +1914,7 @@ function ParticipantsView() {
         perPage,
         search,
         competitionId: competitionFilter,
+        level: levelFilter,
         stageId: stageFilter,
         assigned: assignedFilter,
       });
@@ -1773,7 +1925,7 @@ function ParticipantsView() {
     } finally {
       setLoading(false);
     }
-  }, [page, perPage, search, competitionFilter, stageFilter, assignedFilter]);
+  }, [page, perPage, search, competitionFilter, levelFilter, stageFilter, assignedFilter]);
 
   const loadFilterData = async () => {
     try {
@@ -1803,7 +1955,7 @@ function ParticipantsView() {
   // participantIds tiap dibuka, lihat komentar di tombolnya).
   useEffect(() => {
     setAllMatchingSelected(false);
-  }, [competitionFilter, stageFilter, assignedFilter, search]);
+  }, [competitionFilter, levelFilter, stageFilter, assignedFilter, search]);
 
   useEffect(() => {
     loadFilterData();
@@ -1812,12 +1964,14 @@ function ParticipantsView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) return toast.error("Nama harus diisi");
-    if (!formData.email.trim()) return toast.error("Email harus diisi");
     if (!formData.participantNumber.trim()) return toast.error("Nomor peserta harus diisi");
 
     try {
       const payload = {
         ...formData,
+        // Email opsional (siswa, terutama kolektif, banyak yang tidak punya
+        // email - login pakai username). Kosong = tidak dikirim/tidak diubah.
+        email: formData.email.trim() || undefined,
         stageId: formData.stageId || null,
       };
 
@@ -1861,6 +2015,13 @@ function ParticipantsView() {
     }
   };
 
+  // Tahap tujuan assign: babak yang dipilih, atau tahap milik ujian spesifik.
+  // Dipakai supaya "tahap sebelumnya" tidak bisa sama dengan tahap tujuan.
+  const assignTargetStageId =
+    assignData.assignType === "exam"
+      ? (exams.find((exam) => exam.id === assignData.examId)?.stageId ?? "")
+      : assignData.stageId;
+
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1872,6 +2033,7 @@ function ParticipantsView() {
         examId?: string;
         competitionId?: string;
         sourceStageId?: string;
+        onlyPassed?: boolean;
       } = {};
 
       if (assignData.assignType === "exam") {
@@ -1889,12 +2051,19 @@ function ParticipantsView() {
           return toast.error("Pilih minimal satu peserta");
         payload.participantIds = assignData.participantIds;
       } else {
-        if (!assignData.sourceStageId) return toast.error("Tahap sumber harus dipilih");
+        if (!assignData.sourceStageId) return toast.error("Tahap sebelumnya harus dipilih");
+        if (assignData.sourceStageId === assignTargetStageId)
+          return toast.error("Tahap sebelumnya tidak boleh sama dengan babak target");
         payload.sourceStageId = assignData.sourceStageId;
+        payload.onlyPassed = assignData.onlyPassed;
       }
 
       const res = await AdminCBTAPI.assignParticipants(payload);
-      toast.success(`Berhasil meng-assign ${res.assigned} peserta.`);
+      toast.success(
+        res.skipped
+          ? `Berhasil meng-assign ${res.assigned} peserta. ${res.skipped} dilewati karena jenjangnya tidak sesuai ujian.`
+          : `Berhasil meng-assign ${res.assigned} peserta.`
+      );
       setShowAssignModal(false);
 
       // Reset assign state
@@ -1907,6 +2076,7 @@ function ParticipantsView() {
         assignType: "stage_competition",
         competitionId: "",
         sourceStageId: "",
+        onlyPassed: true,
       });
 
       fetchParticipants();
@@ -1947,6 +2117,7 @@ function ParticipantsView() {
       const ids = await AdminCBTAPI.listParticipantIds({
         search,
         competitionId: competitionFilter,
+        level: levelFilter,
         stageId: stageFilter,
         assigned: assignedFilter,
       });
@@ -1992,6 +2163,7 @@ function ParticipantsView() {
                 assignType: "stage_competition",
                 competitionId: "",
                 sourceStageId: "",
+                onlyPassed: true,
               }));
               setShowAssignModal(true);
             }}
@@ -2074,6 +2246,17 @@ function ParticipantsView() {
           />
 
           <SearchableDropdown
+            allLabel="Semua Jenjang"
+            searchable={false}
+            value={levelFilter}
+            onChange={(v) => {
+              setLevelFilter(v);
+              setPage(1);
+            }}
+            options={["SD", "SMP", "SMA", "MAHASISWA"].map((lv) => ({ value: lv, label: lv }))}
+          />
+
+          <SearchableDropdown
             allLabel="Semua Tahap"
             searchPlaceholder="Cari tahap..."
             value={stageFilter}
@@ -2128,6 +2311,7 @@ function ParticipantsView() {
                   <th style={{ padding: "1rem" }}>Nama</th>
                   <th style={{ padding: "1rem" }}>Email</th>
                   <th style={{ padding: "1rem" }}>Lomba</th>
+                  <th style={{ padding: "1rem" }}>Jenjang</th>
                   <th style={{ padding: "1rem" }}>Tahap</th>
                   <th style={{ padding: "1rem" }}>Ujian Diikuti</th>
                   <th style={{ padding: "1rem", textAlign: "right" }}>Aksi</th>
@@ -2136,11 +2320,13 @@ function ParticipantsView() {
               <tbody>
                 {participants.length === 0 && (
                   <TableStateRow
-                    colSpan={8}
+                    colSpan={9}
                     icon={Users}
                     title="Belum ada peserta"
                     description="Peserta yang pendaftarannya sudah di-ACC akan muncul di sini untuk di-assign ke ujian."
-                    filtered={Boolean(search || competitionFilter || stageFilter || assignedFilter)}
+                    filtered={Boolean(
+                      search || competitionFilter || levelFilter || stageFilter || assignedFilter
+                    )}
                   />
                 )}
                 {participants.map((p) => (
@@ -2173,6 +2359,30 @@ function ParticipantsView() {
                         );
                       })()}
                     </td>
+                    <td style={{ padding: "1rem" }}>
+                      {(() => {
+                        // Jenjang dari pendaftaran peserta (di-dedupe), supaya
+                        // admin bisa cek kecocokan jenjang sebelum assign ujian
+                        const levels = Array.from(
+                          new Set(
+                            (p.user?.registrations ?? [])
+                              .map((r) => r.level)
+                              .filter((lv): lv is string => Boolean(lv))
+                          )
+                        );
+                        return levels.length > 0 ? (
+                          <div className="reg-level-list">
+                            {levels.map((lv) => (
+                              <span key={lv} className="reg-level-badge">
+                                {lv}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          "-"
+                        );
+                      })()}
+                    </td>
                     <td style={{ padding: "1rem" }}>{p.stage?.name || "-"}</td>
                     <td style={{ padding: "1rem" }}>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
@@ -2187,6 +2397,7 @@ function ParticipantsView() {
                             }}
                           >
                             {a.exam.title}
+                            {a.exam.level ? ` (${a.exam.level})` : ""}
                           </span>
                         ))}
                         {!p.assignments?.length && (
@@ -2270,14 +2481,14 @@ function ParticipantsView() {
               backgroundColor: "#fff",
               padding: "2rem",
               borderRadius: "16px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               width: "100%",
               maxWidth: "480px",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1.5rem" }}>
-              {formData.id ? "Edit" : "Tambah"} Peserta
-            </h3>
-            <form onSubmit={handleSubmit}>
+            <h3 className="cbt-modal-title">{formData.id ? "Edit" : "Tambah"} Peserta</h3>
+            <form className="cbt-form" onSubmit={handleSubmit}>
               {!formData.id && (
                 <div style={{ marginBottom: "1rem" }}>
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
@@ -2318,18 +2529,15 @@ function ParticipantsView() {
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Nama Lengkap
+                  <span className="required">*</span>
                 </label>
                 <input
                   type="text"
+                  placeholder="Nama lengkap peserta"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    backgroundColor: !formData.id ? "#f1f5f9" : "#fff",
-                  }}
+                  className="cbt-input"
+                  style={{ backgroundColor: !formData.id ? "#f1f5f9" : "#fff" }}
                   required
                   readOnly={!formData.id}
                 />
@@ -2337,36 +2545,28 @@ function ParticipantsView() {
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Email
+                  <span className="optional-tag">(opsional)</span>
                 </label>
                 <input
                   type="email"
+                  placeholder="Contoh: nama@email.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    backgroundColor: !formData.id ? "#f1f5f9" : "#fff",
-                  }}
-                  required
+                  className="cbt-input"
+                  style={{ backgroundColor: !formData.id ? "#f1f5f9" : "#fff" }}
                   readOnly={!formData.id}
                 />
               </div>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Nomor Peserta
+                  <span className="required">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.participantNumber}
                   onChange={(e) => setFormData({ ...formData, participantNumber: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                  }}
+                  className="cbt-input"
                   placeholder="Contoh: MTS-2026-001"
                   required
                 />
@@ -2374,6 +2574,7 @@ function ParticipantsView() {
               <div style={{ marginBottom: "1.5rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Tahapan
+                  <span className="optional-tag">(opsional)</span>
                 </label>
                 <SearchableDropdown
                   allLabel="-- Pilih Tahapan --"
@@ -2441,14 +2642,14 @@ function ParticipantsView() {
               backgroundColor: "#fff",
               padding: "2rem",
               borderRadius: "16px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               width: "100%",
               maxWidth: "560px",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1.5rem" }}>
-              Assign Peserta ke Ujian
-            </h3>
-            <form onSubmit={handleAssign}>
+            <h3 className="cbt-modal-title">Assign Peserta ke Ujian</h3>
+            <form className="cbt-form" onSubmit={handleAssign}>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Tipe Target
@@ -2501,7 +2702,16 @@ function ParticipantsView() {
                     searchPlaceholder="Cari ujian..."
                     value={assignData.examId}
                     onChange={(v) => setAssignData({ ...assignData, examId: v })}
-                    options={exams.map((exam) => ({ value: exam.id, label: exam.title }))}
+                    // Judul ujian bisa sama di beberapa lomba/jenjang, jadi lomba &
+                    // tahapnya ditampilkan sebagai keterangan tiap pilihan
+                    options={exams.map((exam) => ({
+                      value: exam.id,
+                      label: `${exam.title}${exam.level ? ` (${exam.level})` : ""}`,
+                      hint: [
+                        exam.competition ? `Lomba: ${exam.competition.title}` : "Tanpa lomba",
+                        exam.stage ? `Tahap: ${exam.stage.name}` : "Tanpa tahap",
+                      ].join(" · "),
+                    }))}
                   />
                 </div>
               ) : (
@@ -2552,7 +2762,7 @@ function ParticipantsView() {
                       checked={assignData.mode === "individual"}
                       onChange={() => setAssignData({ ...assignData, mode: "individual" })}
                     />
-                    Peserta Terpilih ({assignData.participantIds.length})
+                    Peserta yang dicentang ({assignData.participantIds.length})
                   </label>
                   <label
                     style={{
@@ -2568,22 +2778,44 @@ function ParticipantsView() {
                       checked={assignData.mode === "stage"}
                       onChange={() => setAssignData({ ...assignData, mode: "stage" })}
                     />
-                    Berdasarkan Tahap
+                    Lanjutkan dari tahap sebelumnya
                   </label>
                 </div>
+                <p className="form-hint-text">
+                  {assignData.mode === "individual"
+                    ? "Hanya peserta yang kamu centang di tabel. Pakai ini untuk assign pertama kali (mis. ke babak TKD)."
+                    : "Untuk memindahkan peserta yang sudah ikut tahap sebelumnya ke babak target (mis. dari TKD ke Semifinal)."}
+                </p>
               </div>
 
               {assignData.mode === "stage" && (
                 <div style={{ marginBottom: "1.5rem" }}>
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
-                    Pilih Tahapan Ujian Sumber
+                    Tahap Sebelumnya
                   </label>
                   <SearchableDropdown
-                    placeholder="Pilih tahap sumber"
+                    placeholder="Pilih tahap sebelumnya"
                     value={assignData.sourceStageId}
                     onChange={(v) => setAssignData({ ...assignData, sourceStageId: v })}
-                    options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
+                    // Tahap tujuan tidak ditampilkan (tidak masuk akal pindah ke tahap yang sama)
+                    options={stages
+                      .filter((stage) => stage.id !== assignTargetStageId)
+                      .map((stage) => ({ value: stage.id, label: stage.name }))}
                   />
+                  <label className="assign-only-passed">
+                    <input
+                      type="checkbox"
+                      checked={assignData.onlyPassed}
+                      onChange={(e) =>
+                        setAssignData({ ...assignData, onlyPassed: e.target.checked })
+                      }
+                    />
+                    Hanya peserta yang Lulus di tahap sebelumnya
+                  </label>
+                  <p className="form-hint-text">
+                    Status Lulus berasal dari ranking & cutoff di Hasil Ujian, jadi pastikan ranking
+                    tahap sebelumnya sudah dihitung.
+                  </p>
                 </div>
               )}
 
@@ -2634,6 +2866,99 @@ function ParticipantsView() {
 /* ====================================================
 5. MANAJEMEN BANK SOAL VIEW
 ==================================================== */
+// Jenis soal di Bank Soal. Pilihan ganda (biasa & kompleks) memakai 3-5 opsi
+// (A-E); isian singkat memakai 1-5 jawaban benar; esai dinilai manual.
+const QUESTION_TYPES: {
+  value: CBTQuestionType;
+  label: string;
+  hint: string;
+  points: number;
+  bg: string;
+  color: string;
+}[] = [
+  {
+    value: "SINGLE_CHOICE",
+    label: "Pilihan Ganda",
+    hint: "1 jawaban benar",
+    points: 3,
+    bg: "#e0f2fe",
+    color: "#0369a1",
+  },
+  {
+    value: "MULTIPLE_CHOICE",
+    label: "PG Kompleks",
+    hint: "Lebih dari 1 jawaban benar",
+    points: 3,
+    bg: "#ede9fe",
+    color: "#6d28d9",
+  },
+  {
+    value: "SHORT_ANSWER",
+    label: "Isian Singkat",
+    hint: "Dinilai otomatis",
+    points: 3,
+    bg: "#dcfce7",
+    color: "#15803d",
+  },
+  {
+    value: "ESSAY",
+    label: "Esai",
+    hint: "Dinilai manual admin",
+    points: 5,
+    bg: "#fef3c7",
+    color: "#b45309",
+  },
+  {
+    value: "TRUE_FALSE",
+    label: "Benar/Salah",
+    hint: "Tabel beberapa pernyataan",
+    points: 3,
+    bg: "#fce7f3",
+    color: "#be185d",
+  },
+];
+
+const questionTypeInfo = (type: string) =>
+  QUESTION_TYPES.find((t) => t.value === type) ?? QUESTION_TYPES[0];
+
+const isChoiceType = (type: string) => type === "SINGLE_CHOICE" || type === "MULTIPLE_CHOICE";
+
+const MIN_CHOICE_OPTIONS = 3;
+const MAX_CHOICE_OPTIONS = 5;
+const MAX_SHORT_ANSWERS = 5;
+// Teks soal Benar/Salah kalau admin tidak mengisi instruksi/bacaan sendiri
+const DEFAULT_TF_INSTRUCTION = "Tentukan apakah pernyataan berikut Benar atau Salah.";
+const MIN_TF_STATEMENTS = 2;
+const MAX_TF_STATEMENTS = 10;
+
+// Penjelasan cara penilaian per jenis soal (ditampilkan di samping Bobot Nilai)
+const scoreRuleText = (type: CBTQuestionType, points: number) => {
+  switch (type) {
+    case "SINGLE_CHOICE":
+      return `Jawaban benar dapat ${points} poin, jawaban salah atau kosong 0 poin.`;
+    case "MULTIPLE_CHOICE":
+      return `Semua jawaban benar dipilih (tanpa jawaban salah) dapat ${points} poin. Kalau ada yang kurang atau salah pilih, 0 poin.`;
+    case "SHORT_ANSWER":
+      return `Cocok dengan salah satu jawaban yang diterima dapat ${points} poin, selain itu 0 poin. Bisa dikoreksi manual di Hasil Ujian.`;
+    case "ESSAY":
+      return `Dinilai manual oleh admin di Hasil Ujian, 0 sampai ${points} poin.`;
+    case "TRUE_FALSE":
+      return `Semua pernyataan dijawab benar dapat ${points} poin. Kalau ada satu saja yang salah atau tidak dijawab, 0 poin.`;
+    default:
+      return "";
+  }
+};
+
+// Isi awal opsi saat membuat soal / mengganti jenis soal
+const defaultOptionsFor = (type: CBTQuestionType): CBTQuestionOption[] => {
+  if (type === "ESSAY") return [];
+  if (type === "SHORT_ANSWER") return [{ text: "", isCorrect: true, position: 0 }];
+  // Benar/Salah: isCorrect = kunci pernyataan (true = Benar)
+  if (type === "TRUE_FALSE")
+    return Array.from({ length: 3 }, (_, position) => ({ text: "", isCorrect: true, position }));
+  return Array.from({ length: 4 }, (_, position) => ({ text: "", isCorrect: false, position }));
+};
+
 function QuestionsView() {
   const [exams, setExams] = useState<CBTExam[]>([]);
   const [selectedExamId, setSelectedExamId] = useState("");
@@ -2654,8 +2979,9 @@ function QuestionsView() {
   const [formData, setFormData] = useState({
     id: "",
     text: "",
-    type: "SINGLE_CHOICE" as "SINGLE_CHOICE" | "ESSAY",
-    points: 3,
+    type: "SINGLE_CHOICE" as CBTQuestionType,
+    // number | "" supaya input bisa dikosongkan saat mengetik ulang
+    points: 3 as number | "",
     position: 0,
     options: [
       { text: "", isCorrect: false },
@@ -2681,15 +3007,11 @@ function QuestionsView() {
       if (res.data.length > 0) {
         if (!selectedExamId) {
           setSelectedExamId(res.data[0].id);
-          setSelectedExamTitle(
-            `${res.data[0].title}${res.data[0].competition ? ` - ${res.data[0].competition.title}` : ""}`
-          );
+          setSelectedExamTitle(examDisplayName(res.data[0]));
         } else {
           const current = res.data.find((e) => e.id === selectedExamId);
           if (current) {
-            setSelectedExamTitle(
-              `${current.title}${current.competition ? ` - ${current.competition.title}` : ""}`
-            );
+            setSelectedExamTitle(examDisplayName(current));
           }
         }
       }
@@ -2739,36 +3061,45 @@ function QuestionsView() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.text.trim()) return toast.error("Pertanyaan harus diisi");
-    if (formData.points < 1 || formData.points > 10)
+    const isTrueFalse = formData.type === "TRUE_FALSE";
+    // Benar/Salah: instruksi opsional, diisi teks baku kalau dikosongkan
+    const questionText = formData.text.trim() || (isTrueFalse ? DEFAULT_TF_INSTRUCTION : "");
+    if (!questionText) return toast.error("Pertanyaan harus diisi");
+    if (formData.points === "" || formData.points < 1 || formData.points > 10)
       return toast.error("Bobot nilai harus antara 1 - 10 poin");
 
-    if (formData.type === "SINGLE_CHOICE") {
-      const validOptions = formData.options.filter((o) => o.text.trim());
-      if (validOptions.length < 2) return toast.error("Minimal harus mengisi 2 opsi jawaban");
-      const hasCorrect = validOptions.some((o) => o.isCorrect);
-      if (!hasCorrect) return toast.error("Tentukan salah satu opsi sebagai jawaban benar");
+    const filled = formData.options.filter((o) => o.text.trim());
+    if (isChoiceType(formData.type)) {
+      if (filled.length < MIN_CHOICE_OPTIONS)
+        return toast.error(`Isi minimal ${MIN_CHOICE_OPTIONS} opsi jawaban`);
+      const correctCount = filled.filter((o) => o.isCorrect).length;
+      if (formData.type === "SINGLE_CHOICE" && correctCount !== 1)
+        return toast.error("Tentukan 1 opsi sebagai jawaban benar");
+      if (formData.type === "MULTIPLE_CHOICE" && correctCount < 2)
+        return toast.error("PG kompleks butuh minimal 2 jawaban benar");
     }
-
-    if (formData.type === "ESSAY" && !formData.options[0]?.text.trim()) {
-      return toast.error(
-        "Isi kunci jawaban untuk soal esai (dipakai sistem untuk menilai otomatis)"
-      );
+    if (formData.type === "SHORT_ANSWER" && filled.length === 0) {
+      return toast.error("Isi minimal 1 jawaban benar untuk isian singkat");
+    }
+    if (formData.type === "TRUE_FALSE" && filled.length < MIN_TF_STATEMENTS) {
+      return toast.error(`Isi minimal ${MIN_TF_STATEMENTS} pernyataan`);
     }
 
     try {
-      // Untuk ESSAY, "options" bukan pilihan jawaban — cuma dipakai untuk
-      // menyimpan satu kunci jawaban (isCorrect selalu true) yang dibandingkan
-      // exact-match ke jawaban peserta saat submit. Lihat exam.service.js
-      // calculateScore/gradeAnswer di backend.
+      // Isian singkat: semua isian = jawaban yang diterima (isCorrect true).
+      // Esai: tanpa opsi, dinilai manual di Hasil Ujian.
       const options =
         formData.type === "ESSAY"
-          ? [{ text: formData.options[0].text.trim(), isCorrect: true, position: 0 }]
-          : formData.options.filter((o) => o.text.trim());
+          ? []
+          : filled.map((o, position) => ({
+              text: o.text.trim(),
+              isCorrect: formData.type === "SHORT_ANSWER" ? true : o.isCorrect,
+              position,
+            }));
 
       const payload = {
         examId: selectedExamId,
-        text: formData.text,
+        text: questionText,
         type: formData.type,
         points: formData.points,
         position: formData.position,
@@ -2790,16 +3121,24 @@ function QuestionsView() {
   };
 
   const handleEdit = (q: CBTQuestion) => {
-    // Fill options up to 4 elements
+    // Pilihan ganda: tampilkan minimal 3 baris opsi supaya bisa langsung dilengkapi
     const filledOptions = [...q.options];
-    while (filledOptions.length < 4) {
-      filledOptions.push({ text: "", isCorrect: false, position: filledOptions.length });
+    if (isChoiceType(q.type)) {
+      while (filledOptions.length < MIN_CHOICE_OPTIONS) {
+        filledOptions.push({ text: "", isCorrect: false, position: filledOptions.length });
+      }
+    } else if (q.type === "SHORT_ANSWER" && filledOptions.length === 0) {
+      filledOptions.push({ text: "", isCorrect: true, position: 0 });
+    } else if (q.type === "TRUE_FALSE") {
+      while (filledOptions.length < MIN_TF_STATEMENTS) {
+        filledOptions.push({ text: "", isCorrect: true, position: filledOptions.length });
+      }
     }
 
     setFormData({
       id: q.id,
       text: q.text,
-      type: q.type as "SINGLE_CHOICE" | "ESSAY",
+      type: q.type,
       points: q.points,
       position: q.position,
       options: filledOptions,
@@ -2824,12 +3163,63 @@ function QuestionsView() {
     setFormData({ ...formData, options: updated });
   };
 
+  // PG biasa: radio (satu kunci); PG kompleks: checkbox (bisa beberapa kunci)
   const setOptionCorrect = (index: number) => {
-    const updated = formData.options.map((opt, i) => ({
-      ...opt,
-      isCorrect: i === index,
-    }));
+    const updated = formData.options.map((opt, i) =>
+      formData.type === "MULTIPLE_CHOICE"
+        ? i === index
+          ? { ...opt, isCorrect: !opt.isCorrect }
+          : opt
+        : { ...opt, isCorrect: i === index }
+    );
     setFormData({ ...formData, options: updated });
+  };
+
+  // Benar/Salah: kunci tiap pernyataan dipilih sendiri-sendiri
+  const setStatementKey = (index: number, isCorrect: boolean) => {
+    const updated = formData.options.map((opt, i) => (i === index ? { ...opt, isCorrect } : opt));
+    setFormData({ ...formData, options: updated });
+  };
+
+  const addOption = () => {
+    setFormData({
+      ...formData,
+      options: [
+        ...formData.options,
+        {
+          text: "",
+          isCorrect: formData.type === "SHORT_ANSWER" || formData.type === "TRUE_FALSE",
+          position: formData.options.length,
+        },
+      ],
+    });
+  };
+
+  const removeOption = (index: number) => {
+    setFormData({
+      ...formData,
+      options: formData.options
+        .filter((_, i) => i !== index)
+        .map((opt, position) => ({ ...opt, position })),
+    });
+  };
+
+  // Ganti jenis soal: opsi disesuaikan. PG <-> PG kompleks tetap memakai opsi
+  // yang sudah diketik (kunci PG biasa dipangkas jadi satu).
+  const changeType = (type: CBTQuestionType) => {
+    if (type === formData.type) return;
+    let options = defaultOptionsFor(type);
+    if (isChoiceType(type) && isChoiceType(formData.type)) {
+      let kept = false;
+      options = formData.options.map((opt) => {
+        if (type === "SINGLE_CHOICE" && opt.isCorrect) {
+          if (kept) return { ...opt, isCorrect: false };
+          kept = true;
+        }
+        return opt;
+      });
+    }
+    setFormData({ ...formData, type, points: questionTypeInfo(type).points, options });
   };
 
   return (
@@ -2906,7 +3296,7 @@ function QuestionsView() {
                   }}
                 >
                   {exams.map((exam) => {
-                    const titleWithComp = `${exam.title}${exam.competition ? ` - ${exam.competition.title}` : ""}`;
+                    const titleWithComp = examDisplayName(exam);
                     return (
                       <div
                         key={exam.id}
@@ -3062,12 +3452,12 @@ function QuestionsView() {
                       fontWeight: 600,
                       padding: "0.25rem 0.5rem",
                       borderRadius: "4px",
-                      backgroundColor: q.type === "ESSAY" ? "#fef3c7" : "#e0f2fe",
-                      color: q.type === "ESSAY" ? "#b45309" : "#0369a1",
+                      backgroundColor: questionTypeInfo(q.type).bg,
+                      color: questionTypeInfo(q.type).color,
                       marginRight: "0.5rem",
                     }}
                   >
-                    {q.type === "ESSAY" ? "Esai" : "Pilihan Ganda"}
+                    {questionTypeInfo(q.type).label}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
                     Bobot: <strong>{q.points}</strong> poin
@@ -3111,7 +3501,7 @@ function QuestionsView() {
                 {renderFormattedText(q.text)}
               </div>
 
-              {q.type === "SINGLE_CHOICE" && (
+              {isChoiceType(q.type) && (
                 <div
                   style={{
                     display: "grid",
@@ -3148,18 +3538,47 @@ function QuestionsView() {
                 </div>
               )}
 
-              {q.type === "ESSAY" && (
-                <div
-                  style={{
-                    paddingLeft: "1rem",
-                    fontSize: "0.9rem",
-                    color: "#64748b",
-                  }}
-                >
-                  Kunci Jawaban:{" "}
+              {q.type === "SHORT_ANSWER" && (
+                <div style={{ paddingLeft: "1rem", fontSize: "0.9rem", color: "#64748b" }}>
+                  Jawaban diterima:{" "}
                   <strong style={{ color: "#0f172a" }}>
-                    {q.options[0]?.text || "(belum diisi)"}
+                    {q.options.length > 0
+                      ? q.options.map((o) => o.text).join(" / ")
+                      : "(belum diisi)"}
                   </strong>
+                </div>
+              )}
+
+              {q.type === "ESSAY" && (
+                <div style={{ paddingLeft: "1rem", fontSize: "0.9rem", color: "#64748b" }}>
+                  Dinilai manual oleh admin di Hasil Ujian.
+                </div>
+              )}
+
+              {q.type === "TRUE_FALSE" && (
+                <div className="tf-table-wrap tf-table-indent">
+                  <table className="tf-table">
+                    <thead>
+                      <tr>
+                        <th className="tf-no">No</th>
+                        <th>Pernyataan</th>
+                        <th className="tf-key">Kunci</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {q.options.map((opt, i) => (
+                        <tr key={opt.id || i}>
+                          <td className="tf-no">{i + 1}</td>
+                          <td>{renderFormattedText(opt.text)}</td>
+                          <td className="tf-key">
+                            <span className={`tf-key-pill ${opt.isCorrect ? "true" : "false"}`}>
+                              {opt.isCorrect ? "Benar" : "Salah"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
@@ -3207,72 +3626,59 @@ function QuestionsView() {
               padding: "2rem",
               borderRadius: "16px",
               width: "100%",
-              maxWidth: "600px",
+              maxWidth: "880px",
               maxHeight: "90vh",
               overflowY: "auto",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1.5rem" }}>
-              {formData.id ? "Edit" : "Tambah"} Soal Ujian
-            </h3>
-            <form onSubmit={handleSubmit}>
+            <h3 className="cbt-modal-title">{formData.id ? "Edit" : "Tambah"} Soal Ujian</h3>
+            <form className="cbt-form" onSubmit={handleSubmit}>
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Jenis Soal
                 </label>
-                <div style={{ display: "flex", gap: "1rem" }}>
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.25rem",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="qType"
-                      checked={formData.type === "SINGLE_CHOICE"}
-                      onChange={() =>
-                        setFormData({ ...formData, type: "SINGLE_CHOICE", points: 3 })
-                      }
-                    />
-                    Pilihan Ganda
-                  </label>
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.25rem",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="qType"
-                      checked={formData.type === "ESSAY"}
-                      onChange={() => setFormData({ ...formData, type: "ESSAY", points: 5 })}
-                    />
-                    Esai
-                  </label>
+                <div className="qtype-grid" role="radiogroup">
+                  {QUESTION_TYPES.map((t) => (
+                    <button
+                      key={t.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={formData.type === t.value}
+                      className={`qtype-card ${formData.type === t.value ? "active" : ""}`}
+                      onClick={() => changeType(t.value)}
+                    >
+                      <b>{t.label}</b>
+                      <span>{t.hint}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
               <div style={{ marginBottom: "1rem" }}>
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
-                  Pertanyaan
+                  {formData.type === "TRUE_FALSE" ? (
+                    <>
+                      Instruksi / Bacaan
+                      <span className="optional-tag">(opsional)</span>
+                    </>
+                  ) : (
+                    <>
+                      Pertanyaan
+                      <span className="required">*</span>
+                    </>
+                  )}
                 </label>
                 <textarea
                   value={formData.text}
                   onChange={(e) => setFormData({ ...formData, text: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    minHeight: "80px",
-                  }}
-                  required
+                  className="cbt-input"
+                  style={{ minHeight: "80px" }}
+                  placeholder={
+                    formData.type === "TRUE_FALSE"
+                      ? `Contoh: ${DEFAULT_TF_INSTRUCTION} (dipakai otomatis kalau dikosongkan)`
+                      : "Tulis pertanyaan..."
+                  }
+                  required={formData.type !== "TRUE_FALSE"}
                 />
               </div>
 
@@ -3280,95 +3686,184 @@ function QuestionsView() {
                 <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                   Bobot Nilai
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={formData.points}
-                  onChange={(e) => {
-                    const parsed = parseInt(e.target.value) || 1;
-                    setFormData({ ...formData, points: Math.min(10, Math.max(1, parsed)) });
-                  }}
-                  style={{
-                    width: "120px",
-                    padding: "0.6rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                  }}
-                  required
-                />
+                {/* Aturan penilaian jenis soal ini, supaya admin tahu kapan
+                    peserta dapat poin penuh dan kapan 0 */}
+                <div className="score-rule-row">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formData.points}
+                    onChange={(e) => {
+                      // Hanya angka 1-10; 0 di depan dibuang, lebih dari 10 jadi 10
+                      const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
+                      setFormData({
+                        ...formData,
+                        points: digits === "" ? "" : Math.min(10, Number(digits)),
+                      });
+                    }}
+                    placeholder="1-10"
+                    className="cbt-input"
+                    style={{ width: "120px", flexShrink: 0 }}
+                    required
+                  />
+                  <p className="score-rule">{scoreRuleText(formData.type, formData.points || 0)}</p>
+                </div>
               </div>
 
-              {formData.type === "SINGLE_CHOICE" && (
-                <div style={{ marginBottom: "1.5rem" }}>
-                  <label style={{ display: "block", marginBottom: "0.75rem", fontWeight: 600 }}>
-                    Opsi Jawaban & Kunci Jawaban
-                  </label>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {isChoiceType(formData.type) && (
+                <div className="qopt-section">
+                  <label className="qopt-label">Opsi Jawaban & Kunci Jawaban</label>
+                  <p className="qopt-hint">
+                    {formData.type === "MULTIPLE_CHOICE"
+                      ? "Centang semua jawaban benar (minimal 2)."
+                      : "Pilih 1 jawaban benar."}{" "}
+                    Jumlah opsi {MIN_CHOICE_OPTIONS}-{MAX_CHOICE_OPTIONS} (A-E).
+                  </p>
+                  <div className="qopt-list">
                     {formData.options.map((opt, i) => (
-                      <div
-                        key={i}
-                        style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
-                      >
-                        <span style={{ fontWeight: 700 }}>{String.fromCharCode(65 + i)}</span>
+                      <div key={i} className="qopt-row">
+                        <span className="qopt-letter">{String.fromCharCode(65 + i)}</span>
                         <input
                           type="text"
                           value={opt.text}
                           onChange={(e) => updateOptionText(i, e.target.value)}
                           placeholder={`Opsi ${String.fromCharCode(65 + i)}`}
-                          style={{
-                            flex: 1,
-                            padding: "0.5rem",
-                            borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                          }}
-                          required={i < 2}
+                          required={i < MIN_CHOICE_OPTIONS}
                         />
-                        <label
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "0.25rem",
-                            cursor: "pointer",
-                            fontSize: "0.85rem",
-                          }}
-                        >
+                        <label className={`qopt-correct ${opt.isCorrect ? "on" : ""}`}>
                           <input
-                            type="radio"
+                            type={formData.type === "MULTIPLE_CHOICE" ? "checkbox" : "radio"}
                             name="correctOpt"
                             checked={opt.isCorrect}
                             onChange={() => setOptionCorrect(i)}
                           />
                           Benar
                         </label>
+                        <button
+                          type="button"
+                          className="qopt-remove"
+                          onClick={() => removeOption(i)}
+                          disabled={formData.options.length <= MIN_CHOICE_OPTIONS}
+                          aria-label={`Hapus opsi ${String.fromCharCode(65 + i)}`}
+                          title="Hapus opsi"
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </div>
                     ))}
                   </div>
+                  {formData.options.length < MAX_CHOICE_OPTIONS && (
+                    <button type="button" className="qopt-add" onClick={addOption}>
+                      <Plus size={15} /> Tambah Opsi{" "}
+                      {String.fromCharCode(65 + formData.options.length)}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {formData.type === "SHORT_ANSWER" && (
+                <div className="qopt-section">
+                  <label className="qopt-label">Jawaban yang Diterima</label>
+                  <p className="qopt-hint">
+                    Jawaban peserta benar kalau sama dengan salah satu isian ini. Huruf besar/kecil
+                    dan spasi berlebih diabaikan (mis. "jakarta" = "Jakarta"). Jawaban lain yang
+                    sebenarnya benar bisa dikoreksi manual di Hasil Ujian.
+                  </p>
+                  <div className="qopt-list">
+                    {formData.options.map((opt, i) => (
+                      <div key={i} className="qopt-row">
+                        <span className="qopt-letter">{i + 1}</span>
+                        <input
+                          type="text"
+                          value={opt.text}
+                          onChange={(e) => updateOptionText(i, e.target.value)}
+                          placeholder={i === 0 ? "mis. Jakarta" : "Alternatif, mis. DKI Jakarta"}
+                          required={i === 0}
+                        />
+                        <button
+                          type="button"
+                          className="qopt-remove"
+                          onClick={() => removeOption(i)}
+                          disabled={formData.options.length <= 1}
+                          aria-label={`Hapus jawaban ${i + 1}`}
+                          title="Hapus jawaban"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {formData.options.length < MAX_SHORT_ANSWERS && (
+                    <button type="button" className="qopt-add" onClick={addOption}>
+                      <Plus size={15} /> Tambah Jawaban Alternatif
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {formData.type === "TRUE_FALSE" && (
+                <div className="qopt-section">
+                  <label className="qopt-label">Pernyataan & Kunci Jawaban</label>
+                  <p className="qopt-hint">
+                    Peserta menandai setiap pernyataan Benar atau Salah. Jumlah pernyataan{" "}
+                    {MIN_TF_STATEMENTS}-{MAX_TF_STATEMENTS}.
+                  </p>
+                  <div className="qopt-list">
+                    {formData.options.map((opt, i) => (
+                      <div key={i} className="qopt-row">
+                        <span className="qopt-letter">{i + 1}</span>
+                        <input
+                          type="text"
+                          value={opt.text}
+                          onChange={(e) => updateOptionText(i, e.target.value)}
+                          placeholder={`Pernyataan ${i + 1}`}
+                          required={i < MIN_TF_STATEMENTS}
+                        />
+                        <div className="tf-toggle" role="radiogroup" aria-label="Kunci jawaban">
+                          <button
+                            type="button"
+                            className={opt.isCorrect ? "on true" : ""}
+                            aria-pressed={opt.isCorrect}
+                            onClick={() => setStatementKey(i, true)}
+                          >
+                            Benar
+                          </button>
+                          <button
+                            type="button"
+                            className={!opt.isCorrect ? "on false" : ""}
+                            aria-pressed={!opt.isCorrect}
+                            onClick={() => setStatementKey(i, false)}
+                          >
+                            Salah
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          className="qopt-remove"
+                          onClick={() => removeOption(i)}
+                          disabled={formData.options.length <= MIN_TF_STATEMENTS}
+                          aria-label={`Hapus pernyataan ${i + 1}`}
+                          title="Hapus pernyataan"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  {formData.options.length < MAX_TF_STATEMENTS && (
+                    <button type="button" className="qopt-add" onClick={addOption}>
+                      <Plus size={15} /> Tambah Pernyataan
+                    </button>
+                  )}
                 </div>
               )}
 
               {formData.type === "ESSAY" && (
-                <div style={{ marginBottom: "1.5rem" }}>
-                  <label style={{ display: "block", marginBottom: "0.75rem", fontWeight: 600 }}>
-                    Kunci Jawaban
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.options[0]?.text || ""}
-                    onChange={(e) => updateOptionText(0, e.target.value)}
-                    placeholder="Jawaban yang dianggap benar"
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                    }}
-                    required
-                  />
-                  <p style={{ fontSize: "0.8rem", color: "#64748b", marginTop: "0.4rem" }}>
-                    Sistem menilai otomatis dengan mencocokkan persis (termasuk huruf besar/kecil
-                    dan spasi) jawaban peserta dengan kunci ini. Kalau tidak cocok tapi menurut kamu
-                    sebenarnya benar, nilainya bisa dikoreksi manual di halaman Hasil Ujian.
+                <div className="qopt-section">
+                  <p className="qopt-note">
+                    Soal esai tidak punya kunci jawaban. Jawaban peserta dinilai manual oleh admin
+                    di menu <b>Hasil Ujian</b> → <b>Koreksi</b>. Ranking & pengumuman baru bisa
+                    dibuat setelah semua jawaban esai dikoreksi.
                   </p>
                 </div>
               )}
@@ -3558,7 +4053,12 @@ function MonitoringView() {
                       {row.participant.participantNumber}
                     </td>
                     <td style={{ padding: "1rem" }}>{row.participant.name}</td>
-                    <td style={{ padding: "1rem" }}>{row.exam.title}</td>
+                    <td style={{ padding: "1rem" }}>
+                      {row.exam.title}
+                      {row.exam.level && (
+                        <span className="exam-level-badge inline">{row.exam.level}</span>
+                      )}
+                    </td>
                     <td style={{ padding: "1rem", color: "#64748b" }}>
                       {row.competitionTitle || "-"}
                     </td>
@@ -3644,10 +4144,11 @@ function ResultsView() {
   const [savingAnswerId, setSavingAnswerId] = useState<string | null>(null);
   const [rankingLoading, setRankingLoading] = useState(false);
 
-  // Cutoff kelulusan Stage — diedit dari sini, disimpan ke ExamStage lewat
-  // updateStage (field passingCutoff).
+  // Cutoff kelulusan Stage — diisi di modal Hitung Ranking, disimpan ke
+  // ExamStage lewat updateStage (field passingCutoff) sebelum ranking dihitung,
+  // supaya ranking & status Lulus/Tidak Lulus muncul dalam satu aksi.
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [cutoffInput, setCutoffInput] = useState("");
-  const [cutoffSaving, setCutoffSaving] = useState(false);
 
   // Publish Pengumuman — 1 modal, 3 mode (auto-generate PDF dari sistem,
   // upload PDF manual, atau isi URL langsung). Lihat publishStageAnnouncement
@@ -3666,10 +4167,6 @@ function ResultsView() {
   const selectedStageId = selectedExam?.stage?.id || "";
   const selectedStageCutoff = selectedExam?.stage?.passingCutoff ?? null;
   const selectedCompetitionId = selectedExam?.competitionId || "";
-
-  useEffect(() => {
-    setCutoffInput(selectedStageCutoff ? String(selectedStageCutoff) : "");
-  }, [selectedExamId, selectedStageCutoff]);
 
   const fetchExams = async () => {
     try {
@@ -3746,38 +4243,34 @@ function ResultsView() {
     }
   };
 
+  const openRankingModal = () => {
+    setCutoffInput(selectedStageCutoff ? String(selectedStageCutoff) : "");
+    setRankingOpen(true);
+  };
+
   const handleRecomputeRanking = async () => {
     if (!selectedStageId) return;
+    const cutoff = cutoffInput === "" ? null : Number(cutoffInput);
     setRankingLoading(true);
     try {
+      // Simpan cutoff dulu (kalau berubah), baru hitung ranking - status
+      // Lulus/Tidak Lulus dihitung dari rank & cutoff tahap ini
+      if (cutoff !== selectedStageCutoff) {
+        await AdminCBTAPI.updateStage(selectedStageId, { passingCutoff: cutoff });
+        await fetchExams();
+      }
       const res = await AdminCBTAPI.recomputeStageRanking(selectedStageId);
-      toast.success(`Ranking dihitung untuk ${res.participantsRanked} peserta`);
+      toast.success(
+        res.groups && res.groups > 1
+          ? `Ranking dihitung untuk ${res.participantsRanked} peserta (${res.groups} kelompok jenjang/lomba, masing-masing dirangking terpisah)`
+          : `Ranking dihitung untuk ${res.participantsRanked} peserta`
+      );
+      setRankingOpen(false);
       fetchResults();
     } catch (err) {
       toast.error(getErrorMessage(err, "Gagal menghitung ranking"));
     } finally {
       setRankingLoading(false);
-    }
-  };
-
-  const handleSaveCutoff = async () => {
-    if (!selectedStageId) return;
-    const trimmed = cutoffInput.trim();
-    const value = trimmed === "" ? null : Number(trimmed);
-    if (value !== null && (!Number.isFinite(value) || value < 1)) {
-      toast.error("Jumlah kelulusan harus angka positif");
-      return;
-    }
-    setCutoffSaving(true);
-    try {
-      await AdminCBTAPI.updateStage(selectedStageId, { passingCutoff: value });
-      toast.success("Jumlah kelulusan disimpan");
-      await fetchExams();
-      fetchResults();
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Gagal menyimpan jumlah kelulusan"));
-    } finally {
-      setCutoffSaving(false);
     }
   };
 
@@ -3849,7 +4342,7 @@ function ResultsView() {
         pointsEarned,
         isCorrect: pointsEarned > 0,
       });
-      toast.success("Nilai esai tersimpan");
+      toast.success("Nilai tersimpan");
       setEssayAnswers((prev) =>
         prev.map((q) =>
           q.answerId === answerId
@@ -3883,7 +4376,7 @@ function ResultsView() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
           <button
             className="cbt-btn"
-            onClick={handleRecomputeRanking}
+            onClick={openRankingModal}
             disabled={!selectedStageId || rankingLoading}
             title={
               !selectedStageId
@@ -3891,7 +4384,7 @@ function ResultsView() {
                 : "Hitung ulang ranking untuk semua ujian pada tahapan ini"
             }
           >
-            <Award size={16} /> {rankingLoading ? "Menghitung..." : "Hitung Ranking"}
+            <Award size={16} /> Hitung Ranking
           </button>
           <button className="cbt-btn" onClick={handleExport}>
             {/* Endpoint-nya menghasilkan Excel (.xlsx) */}
@@ -3931,41 +4424,6 @@ function ResultsView() {
           selectedExamId={selectedExamId}
           onSelect={setSelectedExamId}
         />
-        {selectedStageId && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <label style={{ fontSize: "0.85rem", color: "#64748b", whiteSpace: "nowrap" }}>
-              Lolos ke tahap berikutnya:
-            </label>
-            <input
-              type="number"
-              min={1}
-              placeholder="cth. 10"
-              value={cutoffInput}
-              onChange={(e) => setCutoffInput(e.target.value)}
-              style={{
-                width: "80px",
-                padding: "0.45rem 0.6rem",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-              }}
-            />
-            <button
-              onClick={handleSaveCutoff}
-              disabled={cutoffSaving}
-              style={{
-                border: "1px solid #cbd5e1",
-                backgroundColor: "#fff",
-                borderRadius: "8px",
-                padding: "0.45rem 0.8rem",
-                cursor: cutoffSaving ? "not-allowed" : "pointer",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-              }}
-            >
-              {cutoffSaving ? "Menyimpan..." : "Simpan"}
-            </button>
-          </div>
-        )}
       </div>
 
       {examsLoading ? (
@@ -4003,7 +4461,10 @@ function ResultsView() {
                   <tr key={row.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "1rem", fontWeight: 600 }}>{row.participantNumber}</td>
                     <td style={{ padding: "1rem" }}>{row.participantName}</td>
-                    <td style={{ padding: "1rem" }}>{row.examTitle}</td>
+                    <td style={{ padding: "1rem" }}>
+                      {row.examTitle}
+                      {row.level && <span className="exam-level-badge inline">{row.level}</span>}
+                    </td>
                     <td style={{ padding: "1rem", color: "#64748b" }}>
                       {row.competitionTitle || "-"}
                     </td>
@@ -4029,6 +4490,8 @@ function ResultsView() {
                       {row.status ? (
                         <span
                           style={{
+                            display: "inline-block",
+                            whiteSpace: "nowrap",
                             padding: "0.25rem 0.6rem",
                             borderRadius: "9999px",
                             fontSize: "0.75rem",
@@ -4059,8 +4522,13 @@ function ResultsView() {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        <Edit2 size={14} /> Koreksi Esai
+                        <Edit2 size={14} /> Koreksi
                       </button>
+                      {(row.pendingEssayCount ?? 0) > 0 && (
+                        <span className="essay-pending-badge">
+                          {row.pendingEssayCount} esai belum dinilai
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -4122,19 +4590,21 @@ function ResultsView() {
               overflowY: "auto",
             }}
           >
-            <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>
-              Koreksi Jawaban Esai
+            <h3 className="cbt-modal-title" style={{ marginBottom: "0.25rem" }}>
+              Koreksi Esai & Isian Singkat
             </h3>
             <p style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: "1.5rem" }}>
-              Nilai sudah dihitung otomatis (exact-match). Ubah poin di sini kalau menurutmu
-              penilaian otomatisnya keliru — nilai akhir peserta akan dihitung ulang begitu
-              disimpan.
+              Esai wajib dinilai di sini sebelum ranking & pengumuman. Isian singkat sudah dinilai
+              otomatis — ubah poinnya kalau ada jawaban benar yang tidak tercantum di kunci. Nilai
+              akhir peserta dihitung ulang begitu disimpan.
             </p>
 
             {essayLoading ? (
               <SkeletonLines lines={4} label="Memuat jawaban esai" />
             ) : essayAnswers.length === 0 ? (
-              <div style={{ color: "#64748b" }}>Ujian ini tidak punya soal esai.</div>
+              <div style={{ color: "#64748b" }}>
+                Ujian ini tidak punya soal esai atau isian singkat.
+              </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 {essayAnswers.map((q) => (
@@ -4146,15 +4616,36 @@ function ResultsView() {
                       padding: "1rem",
                     }}
                   >
+                    <div className="essay-q-head">
+                      <span
+                        className="essay-q-type"
+                        style={{
+                          backgroundColor: questionTypeInfo(q.type ?? "ESSAY").bg,
+                          color: questionTypeInfo(q.type ?? "ESSAY").color,
+                        }}
+                      >
+                        {questionTypeInfo(q.type ?? "ESSAY").label}
+                      </span>
+                      {q.type !== "SHORT_ANSWER" && q.answerId && q.pointsEarned === null && (
+                        <span className="essay-pending-badge">Belum dinilai</span>
+                      )}
+                    </div>
                     <div style={{ fontWeight: 600, marginBottom: "0.5rem" }}>
                       {renderFormattedText(q.text)}
                     </div>
-                    <div style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: "0.25rem" }}>
-                      Kunci jawaban: <strong>{q.answerKey ?? "(belum diisi)"}</strong>
-                    </div>
+                    {q.type === "SHORT_ANSWER" && (
+                      <div
+                        style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: "0.25rem" }}
+                      >
+                        Jawaban diterima:{" "}
+                        <strong>
+                          {(q.answerKeys?.length ? q.answerKeys : [q.answerKey ?? "-"]).join(" / ")}
+                        </strong>
+                      </div>
+                    )}
                     <div style={{ fontSize: "0.85rem", marginBottom: "0.75rem" }}>
                       Jawaban peserta: <strong>{q.submittedAnswer || "(tidak dijawab)"}</strong>
-                      {q.isCorrect !== null && (
+                      {q.type === "SHORT_ANSWER" && q.isCorrect !== null && (
                         <span
                           style={{
                             marginLeft: "0.5rem",
@@ -4175,16 +4666,19 @@ function ResultsView() {
                     {q.answerId ? (
                       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                         <input
-                          type="number"
-                          min={0}
-                          max={q.points}
+                          type="text"
+                          inputMode="numeric"
                           value={essayDrafts[q.answerId] ?? ""}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            // Hanya angka 0 sampai bobot soal; lebih dari bobot jadi bobot
+                            const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                            const value =
+                              digits === "" ? "" : String(Math.min(q.points, Number(digits)));
                             setEssayDrafts((prev) => ({
                               ...prev,
-                              [q.answerId as string]: e.target.value,
-                            }))
-                          }
+                              [q.answerId as string]: value,
+                            }));
+                          }}
                           style={{
                             width: "80px",
                             padding: "0.4rem",
@@ -4241,188 +4735,157 @@ function ResultsView() {
         </div>
       )}
 
-      {publishOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100vw",
-            height: "100vh",
-            backgroundColor: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            zIndex: 1000,
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: "12px",
-              padding: "2rem",
-              width: "480px",
-              maxWidth: "90vw",
-              maxHeight: "85vh",
-              overflowY: "auto",
-            }}
-          >
-            <h3
-              style={{
-                fontSize: "1.2rem",
-                fontWeight: 700,
-                marginBottom: "0.75rem",
-                color: "#0f172a",
-              }}
-            >
-              Publish Pengumuman
-            </h3>
-
-            <div
-              style={{
-                backgroundColor: "#fffbeb",
-                border: "1px solid #fde68a",
-                color: "#92400e",
-                borderRadius: "8px",
-                padding: "0.85rem 1rem",
-                fontSize: "0.85rem",
-                marginBottom: "1.25rem",
-                lineHeight: 1.5,
-              }}
-            >
-              Menekan tombol ini akan mempublish hasil lomba ke peserta yang terdaftar di kompetisi
-              ini. Peserta akan bisa melihat nilai, ranking, dan status kelulusan mereka. Apakah
-              dilanjutkan?
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.75rem",
-                marginBottom: "1.25rem",
-              }}
-            >
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "0.6rem",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="publishMode"
-                  checked={publishMode === "auto"}
-                  onChange={() => setPublishMode("auto")}
-                  style={{ marginTop: "0.2rem" }}
-                />
-                <span>
-                  <strong style={{ display: "block" }}>PDF Otomatis dari Sistem</strong>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                    Sistem membuat PDF hasil ujian (semua peserta + status lulus/tidak) secara
-                    otomatis.
-                  </span>
-                </span>
-              </label>
-
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "0.6rem",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="publishMode"
-                  checked={publishMode === "upload"}
-                  onChange={() => setPublishMode("upload")}
-                  style={{ marginTop: "0.2rem" }}
-                />
-                <span>
-                  <strong style={{ display: "block" }}>Upload PDF</strong>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                    Unggah file PDF pengumuman sendiri.
-                  </span>
-                </span>
-              </label>
-              {publishMode === "upload" && (
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={(e) => setPublishFile(e.target.files?.[0] || null)}
-                  style={{ marginLeft: "1.6rem" }}
-                />
-              )}
-
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "0.6rem",
-                  cursor: "pointer",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="publishMode"
-                  checked={publishMode === "url"}
-                  onChange={() => setPublishMode("url")}
-                  style={{ marginTop: "0.2rem" }}
-                />
-                <span>
-                  <strong style={{ display: "block" }}>URL</strong>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                    Tautkan ke halaman/pengumuman di luar sistem.
-                  </span>
-                </span>
-              </label>
-              {publishMode === "url" && (
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={publishUrl}
-                  onChange={(e) => setPublishUrl(e.target.value)}
-                  style={{
-                    marginLeft: "1.6rem",
-                    padding: "0.5rem 0.7rem",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                  }}
-                />
-              )}
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
+      {rankingOpen && (
+        <div className="modal-overlay" onClick={() => !rankingLoading && setRankingOpen(false)}>
+          <div className="cbt-ranking-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="cbt-modal-title">Hitung Ranking</h3>
+            <p className="cbt-ranking-desc">
+              Ranking dihitung per jenjang untuk semua ujian di tahap ini.
+            </p>
+            <label htmlFor="cbt-cutoff-input" className="cbt-ranking-label">
+              Jumlah lolos ke tahap berikutnya (per jenjang)
+            </label>
+            <input
+              id="cbt-cutoff-input"
+              className="cbt-input"
+              type="text"
+              inputMode="numeric"
+              placeholder="cth. 10"
+              value={cutoffInput}
+              onChange={(e) =>
+                setCutoffInput(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 4))
+              }
+              autoFocus
+            />
+            <p className="cbt-ranking-hint">
+              {cutoffInput
+                ? `${cutoffInput} besar tiap jenjang dinyatakan Lulus, sisanya Tidak Lulus.`
+                : "Kosongkan kalau tidak perlu status Lulus/Tidak Lulus."}
+            </p>
+            <div className="cbt-ranking-actions">
               <button
-                onClick={() => setPublishOpen(false)}
-                disabled={publishing}
-                style={{
-                  padding: "0.5rem 1.2rem",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  backgroundColor: "#fff",
-                  cursor: publishing ? "not-allowed" : "pointer",
-                }}
+                type="button"
+                className="cbt-btn"
+                onClick={() => setRankingOpen(false)}
+                disabled={rankingLoading}
               >
                 Batal
               </button>
               <button
+                type="button"
+                className="cbt-btn primary"
+                onClick={handleRecomputeRanking}
+                disabled={rankingLoading}
+              >
+                {rankingLoading ? "Menghitung..." : "Hitung"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {publishOpen && (
+        <div className="modal-overlay" onClick={() => !publishing && setPublishOpen(false)}>
+          <div className="cbt-publish-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="cbt-modal-title">Publish Pengumuman</h3>
+
+            <div className="cbt-publish-alert">
+              <AlertTriangle size={18} />
+              <p>
+                Peserta yang terdaftar di lomba ini akan bisa melihat <b>nilai</b>, <b>ranking</b>,
+                dan <b>status kelulusan</b> mereka setelah dipublish.
+              </p>
+            </div>
+
+            <p className="cbt-publish-label">Format pengumuman</p>
+            <div className="cbt-publish-options" role="radiogroup">
+              {(
+                [
+                  {
+                    value: "auto",
+                    icon: <FileText size={20} />,
+                    title: "PDF Otomatis",
+                    desc: "Dibuat sistem: semua peserta + status lulus/tidak.",
+                  },
+                  {
+                    value: "upload",
+                    icon: <FileUp size={20} />,
+                    title: "Upload PDF",
+                    desc: "Unggah file PDF pengumuman sendiri.",
+                  },
+                  {
+                    value: "url",
+                    icon: <Link2 size={20} />,
+                    title: "URL",
+                    desc: "Tautkan ke halaman di luar sistem.",
+                  },
+                ] as const
+              ).map((opt) => (
+                <label
+                  key={opt.value}
+                  className={`cbt-publish-option${publishMode === opt.value ? " active" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="publishMode"
+                    checked={publishMode === opt.value}
+                    onChange={() => setPublishMode(opt.value)}
+                  />
+                  <span className="cbt-publish-option-icon">{opt.icon}</span>
+                  <strong>{opt.title}</strong>
+                  <span>{opt.desc}</span>
+                </label>
+              ))}
+            </div>
+
+            {publishMode === "upload" && (
+              <div className="cbt-publish-field">
+                <FileUploadField
+                  id="publish-file"
+                  fileName={publishFile?.name ?? null}
+                  fileSize={publishFile?.size}
+                  accept="application/pdf"
+                  extensions={["pdf"]}
+                  emptyText="Klik atau seret file PDF ke sini"
+                  emptyHint="Format PDF"
+                  onSelect={(file) => setPublishFile(file)}
+                  onRemove={() => setPublishFile(null)}
+                />
+              </div>
+            )}
+
+            {publishMode === "url" && (
+              <div className="cbt-publish-field">
+                <label htmlFor="publish-url" className="cbt-publish-label">
+                  Link pengumuman
+                </label>
+                <input
+                  id="publish-url"
+                  type="url"
+                  className="cbt-input"
+                  placeholder="https://..."
+                  value={publishUrl}
+                  onChange={(e) => setPublishUrl(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="cbt-ranking-actions">
+              <button
+                type="button"
+                className="cbt-btn"
+                onClick={() => setPublishOpen(false)}
+                disabled={publishing}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="cbt-btn primary"
                 onClick={handlePublish}
                 disabled={publishing}
-                style={{
-                  padding: "0.5rem 1.2rem",
-                  border: "none",
-                  borderRadius: "8px",
-                  backgroundColor: "#0f172a",
-                  color: "#fff",
-                  cursor: publishing ? "not-allowed" : "pointer",
-                  fontWeight: 600,
-                }}
               >
+                <Megaphone size={16} />
                 {publishing ? "Mempublish..." : "Publish"}
               </button>
             </div>

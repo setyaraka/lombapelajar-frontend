@@ -50,6 +50,8 @@ export type CollectiveGroup = {
     bankHolder: string | null;
     qris: string | null;
     discountEnabled?: boolean;
+    // Jenjang yang tersedia di lomba (admin: ubah jenjang rombongan)
+    level?: string[];
   };
   registrant: { id: string; name: string; username: string; email: string | null };
   level: string;
@@ -147,6 +149,14 @@ export const CollectiveAPI = {
   },
   adminGet: async (groupId: string) => {
     const res = await api.get<CollectiveGroup>(`/admin/collective/${groupId}`);
+    return res.data;
+  },
+  // Ubah jenjang satu rombongan sekaligus (semua siswanya ikut)
+  adminUpdateLevel: async (groupId: string, level: string) => {
+    const res = await api.patch<{ level: string; removedAssignments: number }>(
+      `/admin/collective/${groupId}/level`,
+      { level }
+    );
     return res.data;
   },
   adminUpdatePaymentStatus: async (

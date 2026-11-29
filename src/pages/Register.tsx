@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/auth.service";
 import LoadingButton from "../components/LoadingButton";
-import { AtSign, Eye, EyeOff, Lock, Mail, School, User } from "lucide-react";
+import { AtSign, CalendarDays, Eye, EyeOff, Lock, Mail, School, User } from "lucide-react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { id as localeId } from "date-fns/locale";
@@ -113,27 +113,30 @@ export default function Register() {
 
         <div className="form-group">
           <label htmlFor="reg-birth">Tanggal Lahir</label>
-          <DatePicker
-            id="reg-birth"
-            selected={form.birthDate ? new Date(form.birthDate) : null}
-            onChange={(date: Date | null) =>
-              setForm((prev) => ({
-                ...prev,
-                birthDate: date ? toLocalYMD(date) : "",
-              }))
-            }
-            locale={localeId}
-            dateFormat="dd/MM/yyyy"
-            placeholderText="Pilih tanggal lahir"
-            className="datepicker-input auth-date"
-            showYearDropdown
-            showMonthDropdown
-            dropdownMode="select"
-            scrollableYearDropdown
-            yearDropdownItemNumber={100}
-            maxDate={new Date()}
-            required
-          />
+          <div className="auth-input">
+            <CalendarDays size={18} />
+            <DatePicker
+              id="reg-birth"
+              selected={form.birthDate ? new Date(form.birthDate) : null}
+              onChange={(date: Date | null) =>
+                setForm((prev) => ({
+                  ...prev,
+                  birthDate: date ? toLocalYMD(date) : "",
+                }))
+              }
+              locale={localeId}
+              dateFormat="dd/MM/yyyy"
+              placeholderText="Pilih tanggal lahir"
+              className="datepicker-input auth-date"
+              showYearDropdown
+              showMonthDropdown
+              dropdownMode="select"
+              scrollableYearDropdown
+              yearDropdownItemNumber={100}
+              maxDate={new Date()}
+              required
+            />
+          </div>
         </div>
 
         <div className="form-group">

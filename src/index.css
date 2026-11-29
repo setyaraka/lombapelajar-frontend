@@ -77,8 +77,12 @@ body {
   color: #4b5563;
 }
 
+/* Flex kolom: isi mengisi sisa tinggi layar supaya footer selalu di bawah
+   (tidak "melayang" saat soalnya pendek) */
 .exam-page {
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .announcement-page {
@@ -123,6 +127,9 @@ body {
 .exam-shell {
   margin: 24px auto 50px;
   padding: 0 20px;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .announcement-shell {
@@ -150,24 +157,6 @@ body {
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(46, 196, 182, .12);
   padding: 14px 18px;
-}
-
-.exam-topbar-submit {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.exam-topbar-submit-count {
-  font-size: 13px;
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-
-.exam-topbar-submit .btn {
-  width: auto;
-  padding: 10px 18px;
-  white-space: nowrap;
 }
 
 .exam-topbar h1,
@@ -366,18 +355,6 @@ body {
   margin-top: 22px;
 }
 
-/* flex:1 (bukan grid 2 kolom tetap) supaya kalau cuma 1 tombol yang
-   dirender (Sebelumnya disembunyikan di soal pertama, Berikutnya di soal
-   terakhir), tombol itu mengisi penuh barisnya - tidak nanggung. */
-.exam-actions .btn {
-  flex: 1;
-}
-
-.exam-saved-note {
-  margin: 10px 0 0;
-  color: var(--text-soft);
-  font-size: 13px;
-}
 
 .announcement-card {
   max-width: 760px;
@@ -426,14 +403,6 @@ body {
 
   .exam-topbar {
     position: static;
-  }
-
-  .exam-topbar-submit {
-    width: 100%;
-  }
-
-  .exam-topbar-submit .btn {
-    width: 100%;
   }
 
   .exam-timer {
@@ -2179,13 +2148,6 @@ tbody tr:hover {
   background: #dcfce7;
   color: #166534;
   border: 1px solid #bbf7d0;
-}
-
-.exam-submit-modal-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-soft);
-  line-height: 1.5;
 }
 
 .exam-submit-modal .modal-actions {
@@ -7408,5 +7370,1800 @@ select:-webkit-autofill {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* ===== Bank Soal: jenis soal & editor opsi ===== */
+.qtype-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qtype-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.qtype-card b {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.qtype-card span {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.qtype-card:hover {
+  border-color: #cbd5e1;
+}
+
+.qtype-card.active {
+  border-color: var(--primary);
+  background: rgba(46, 196, 182, 0.08);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.15);
+}
+
+.qopt-section {
+  margin-bottom: 1.5rem;
+}
+
+.qopt-label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.qopt-hint {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.qopt-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+  font-size: 0.85rem;
+  color: #92400e;
+}
+
+.qopt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qopt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qopt-letter {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f1f5f9;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.qopt-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qopt-correct {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.qopt-correct.on {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.qopt-remove {
+  flex-shrink: 0;
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #ef4444;
+  cursor: pointer;
+}
+
+.qopt-remove:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.qopt-remove:disabled {
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.qopt-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Hasil ujian: penanda esai belum dinilai */
+.essay-pending-badge {
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.essay-q-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.essay-q-head .essay-pending-badge {
+  margin-top: 0;
+}
+
+.essay-q-type {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Halaman ujian: isian singkat & petunjuk PG kompleks */
+.exam-short-answer {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.exam-multi-hint {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+/* ===== Bank Soal: soal Benar/Salah (tabel pernyataan) ===== */
+/* 5 jenis soal: 3 kolom di layar lebar, 2 kolom di HP (kartu terakhir melebar) */
+@media (min-width: 640px) {
+  .qtype-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .qtype-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.tf-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tf-toggle button {
+  padding: 5px 10px;
+  border: none;
+  background: #fff;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tf-toggle button + button {
+  border-left: 1px solid #e2e8f0;
+}
+
+.tf-toggle button.on.true {
+  background: #f0fdf4;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.tf-toggle button.on.false {
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.tf-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.tf-table-indent {
+  margin-left: 1rem;
+}
+
+.tf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.tf-table th,
+.tf-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tf-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tf-table th {
+  background: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.tf-table .tf-no {
+  width: 44px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.tf-table .tf-key,
+.tf-table .tf-choice {
+  width: 84px;
+  text-align: center;
+}
+
+.tf-table-exam tbody tr:hover {
+  background: #f8fafc;
+}
+
+.tf-table-exam input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.tf-key-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tf-key-pill.true {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.tf-key-pill.false {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* ===== Jadwal & Ujian: jenjang ujian ===== */
+.exam-level-badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.exam-level-badge.all {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.exam-level-badge.inline {
+  margin: 0 0 0 0.4rem;
+  vertical-align: middle;
+}
+
+.form-hint-text {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+/* ===== Admin CBT: field form modal seragam =====
+   Semua input/textarea/dropdown/tanggal di modal Admin CBT memakai tinggi,
+   font, border, dan latar yang sama (sebelumnya inline style berbeda-beda:
+   font bawaan browser, dropdown tebal, kotak tanggal transparan). */
+.cbt-input,
+.cbt-form .datepicker-input,
+.cbt-form .searchable-dropdown-trigger {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  backdrop-filter: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.cbt-input::placeholder,
+.cbt-form .datepicker-input::placeholder {
+  color: #94a3b8;
+}
+
+.cbt-input:focus,
+.cbt-form .datepicker-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.2);
+}
+
+textarea.cbt-input {
+  resize: vertical;
+}
+
+.cbt-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+/* ===== Admin Lomba: tabel lomba (status pill & aksi ikon) ===== */
+.status-pill.closed {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.participant-count-link {
+  padding: 0;
+  font-size: inherit;
+}
+
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+/* .actions global = flex; di desktop sel tabel harus tetap table-cell supaya
+   garis & latar baris tidak terpotong di kolom Aksi */
+@media (min-width: 769px) {
+  .competitions-table td.actions {
+    display: table-cell;
+    white-space: nowrap;
+  }
+}
+
+.icon-action.edit {
+  color: #3b82f6;
+}
+
+.icon-action.edit:hover {
+  background: #eff6ff;
+}
+
+.icon-action.delete {
+  color: #ef4444;
+}
+
+.icon-action.delete:hover {
+  background: #fef2f2;
+}
+
+.competitions-table .icon-action + .icon-action {
+  margin-left: 4px;
+}
+
+/* Dropdown form yang belum dipilih ("-- Pilih ... --") tampil abu-abu seperti
+   placeholder input lain. sd-value-all = "" adalah nilai sungguhan (mis.
+   Semua Jenjang), jadi tetap warna teks biasa. */
+.cbt-form .searchable-dropdown:not(.sd-value-all) .searchable-dropdown-trigger:not(.active) .text {
+  color: #94a3b8;
+}
+
+/* Penanda field opsional di label form (pasangan .required untuk wajib) */
+.optional-tag {
+  margin-left: 4px;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+/* Form Buat/Edit Ujian: field pendek disusun berkolom & footer sebaris */
+.cbt-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.cbt-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.cbt-form-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Baris Tanggal / Jam / Durasi: 3 kolom di layar lebar, durasi turun ke
+   baris sendiri di HP supaya kotak tanggal & jam tidak terjepit */
+.cbt-form-schedule {
+  display: grid;
+  grid-template-columns: 1fr 1fr 150px;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 560px) {
+  .cbt-form-schedule {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cbt-form-schedule .cbt-form-duration {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Modal soal dilebarkan: 5 jenis soal muat dalam satu baris di layar lebar */
+@media (min-width: 900px) {
+  .qtype-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Bank Soal: aturan penilaian di samping Bobot Nilai */
+.score-rule-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.score-rule {
+  flex: 1;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  color: #0f766e;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* SearchableDropdown: pilihan dengan keterangan (hint) di bawah label */
+.sd-option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-option-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-soft);
+}
+
+/* Assign peserta: opsi "hanya yang Lulus" saat lanjut dari tahap sebelumnya */
+.assign-only-passed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+/* Form ujian: opsi pengacakan (warna checkbox mengikuti tema + keterangan) */
+.cbt-form-random {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cbt-form-checks label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.cbt-form-checks input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Dashboard CBT: kartu statistik ringkas (5 dalam satu baris di desktop) */
+.cbt-stat-skeleton {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
+}
+
+/* Manajemen Peserta: kolom Jenjang (badge jenjang pendaftaran) */
+.reg-level-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.reg-level-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Admin Lomba → Peserta: jenjang + tombol ubah */
+.level-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-action.level-edit-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.reject-icon.level-edit-icon {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.level-edit-spacer {
+  display: inline-block;
+  width: 26px;
+  flex-shrink: 0;
+}
+
+/* ===== Detail lomba: kartu Jadwal Ujian ===== */
+.info-grid .exam-schedule-card {
+  grid-column: 1 / -1;
+}
+
+.exam-schedule-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 14px 0;
+}
+
+.exam-schedule-item + .exam-schedule-item {
+  border-top: 1px solid #e2e8f0;
+}
+
+.exam-schedule-item:last-child {
+  padding-bottom: 0;
+}
+
+.exam-schedule-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.exam-schedule-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exam-schedule-stage {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.exam-schedule-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.exam-schedule-item .btn {
+  width: auto;
+  min-width: 180px;
+  padding: 10px 20px;
+}
+
+@media (max-width: 600px) {
+  .exam-schedule-item .btn {
+    width: 100%;
+  }
+}
+
+/* Modal Admin CBT: judul tetap di atas saat isi modal di-scroll (seperti modal
+   Pendaftaran Kolektif). Kartu modal ber-padding 2rem, jadi judul ditarik ke
+   tepi kartu dengan margin negatif lalu di-sticky di top: -2rem. */
+.cbt-modal-title {
+  position: sticky;
+  top: -2rem;
+  z-index: 20;
+  margin: -2rem -2rem 1.5rem;
+  padding: 2rem 2rem 1rem;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 1px 0 #f1f5f9;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Detail lomba: badge kategori (Sains, Akademi, ...) - dulu putih transparan di
+   atas latar terang sehingga tepinya hilang */
+.badge.category-badge {
+  border: 1px solid rgba(46, 196, 182, 0.4);
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+  letter-spacing: 0.04em;
+}
+
+/* Ujian peserta: baris pernyataan yang sudah dijawab diberi latar tipis */
+.tf-table-exam tbody tr.answered {
+  background: rgba(46, 196, 182, 0.05);
+}
+
+/* Ujian peserta: radio custom (border & titik sama-sama warna tema; radio
+   bawaan browser berborder hitam dengan titik hijau terlihat tidak serasi).
+   Dipakai di soal Benar/Salah dan Pilihan Ganda. */
+.tf-table-exam input[type="radio"],
+.exam-option input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.exam-option input[type="radio"] {
+  margin-top: 1px;
+}
+
+.tf-table-exam input[type="radio"]::before,
+.exam-option input[type="radio"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+
+.tf-table-exam input[type="radio"]:hover,
+.exam-option input[type="radio"]:hover {
+  border-color: #94a3b8;
+}
+
+.tf-table-exam input[type="radio"]:checked,
+.exam-option input[type="radio"]:checked {
+  border-color: var(--primary);
+}
+
+.tf-table-exam input[type="radio"]:checked::before,
+.exam-option input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+.tf-table-exam input[type="radio"]:focus-visible,
+.exam-option input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.25);
+}
+
+
+/* ===== Ujian peserta: topbar, status simpan, tombol navigasi ===== */
+.exam-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Kotak statistik di topbar ujian (Terjawab & Sisa Waktu) - ukuran & gaya
+   sama supaya sejajar dengan tombol Submit */
+.exam-topbar-right .exam-stat,
+.exam-topbar-right .exam-timer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 140px;
+  min-height: 58px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: none;
+  text-align: left;
+}
+
+.exam-topbar-right .exam-stat span,
+.exam-topbar-right .exam-timer span {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.exam-topbar-right .exam-stat strong,
+.exam-topbar-right .exam-timer strong {
+  color: var(--text-main);
+  font-size: 20px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-topbar-right .exam-timer.danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.exam-topbar-right .exam-timer.danger strong {
+  color: var(--color-danger);
+}
+
+.exam-topbar-right .exam-submit-btn {
+  width: auto;
+  min-height: 58px;
+  padding: 0 24px;
+  white-space: nowrap;
+}
+
+.exam-question-of {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.save-status {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exam-actions {
+  justify-content: space-between;
+}
+
+.exam-actions .btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 160px;
+  padding: 11px 22px;
+}
+
+@media (max-width: 600px) {
+  .exam-topbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .exam-actions .btn {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* Ujian peserta: checkbox PG kompleks custom (kotak teal + centang putih,
+   serasi dengan radio) dan opsi yang dipilih diberi sorotan */
+.exam-option {
+  align-items: center;
+}
+
+.exam-option input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.exam-option input[type="checkbox"]::before {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+
+.exam-option input[type="checkbox"]:hover {
+  border-color: #94a3b8;
+}
+
+.exam-option input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.exam-option input[type="checkbox"]:checked::before {
+  transform: rotate(45deg) scale(1);
+}
+
+.exam-option input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.25);
+}
+
+.exam-option input[type="radio"] {
+  margin-top: 0;
+}
+
+.exam-option:has(input:checked) {
+  border-color: var(--primary);
+  background: rgba(46, 196, 182, 0.06);
+}
+
+.exam-option:has(input:checked) span {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* Topbar ujian: kedua kotak & tombol Submit tingginya sama */
+.exam-topbar-right {
+  align-items: stretch;
+}
+
+.exam-topbar-right .exam-stat,
+.exam-topbar-right .exam-timer {
+  height: 64px;
+  min-height: 0;
+  justify-content: center;
+}
+
+.exam-topbar-right .exam-submit-btn {
+  height: 64px;
+  min-height: 0;
+}
+
+/* Tombol navigasi soal dengan ikon chevron */
+.exam-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* HP: Terjawab & Sisa Waktu berdampingan, Submit selebar penuh di bawahnya */
+@media (max-width: 600px) {
+  .exam-topbar-right {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .exam-topbar-right .exam-stat,
+  .exam-topbar-right .exam-timer {
+    width: auto;
+    min-width: 0;
+  }
+
+  .exam-topbar-right .exam-submit-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 48px;
+  }
+}
+
+/* Halaman pengumuman: empty state terpusat + kartu hasil */
+.announcement-card { padding: 28px; }
+.announcement-card h1 { font-size: 28px; }
+.announcement-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed #cbd5e1;
+}
+.announcement-empty h2 { margin: 14px 0 6px; font-size: 20px; }
+.announcement-empty p { margin: 0; max-width: 420px; line-height: 1.6; }
+.announcement-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(46, 196, 182, .12);
+  color: #2ec4b6;
+}
+.announcement-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+.announcement-result { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.announcement-result > div {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  background: #f8fafc;
+}
+.announcement-result span { color: var(--text-soft); font-size: 13px; font-weight: 600; }
+.announcement-result strong { color: var(--text-main); font-size: 22px; }
+.announcement-actions {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+}
+.announcement-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .announcement-card { padding: 20px; }
+  .announcement-date { border-radius: 12px; }
+  .announcement-result { grid-template-columns: 1fr; }
+}
+
+/* Modal konfirmasi submit: ikon tint, isi terpusat, tombol sama lebar */
+.exam-submit-modal { max-width: 420px; }
+.exam-submit-modal-header { padding: 28px 28px 0; }
+.exam-submit-modal-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+}
+.exam-submit-modal-icon.success { background: rgba(46, 196, 182, .12); color: #2ec4b6; }
+.exam-submit-modal-icon.warning { background: #fef3c7; color: #d97706; }
+.exam-submit-modal-header h3 { font-size: 20px; }
+.exam-submit-modal-header p { font-size: 14px; line-height: 1.5; }
+.exam-submit-modal-header p b { color: var(--text-main); }
+.exam-submit-modal .modal-body { padding: 18px 28px 0; }
+.exam-submit-modal-alert { text-align: center; padding: 10px 14px; }
+.exam-submit-modal-alert.success {
+  background: rgba(46, 196, 182, .08);
+  border-color: rgba(46, 196, 182, .3);
+  color: #0f766e;
+}
+.exam-submit-modal .modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 22px 28px 28px;
+}
+.exam-submit-modal .modal-actions .btn { width: 100%; padding: 12px 16px; }
+@media (max-width: 480px) {
+  .exam-submit-modal .modal-actions { grid-template-columns: 1fr; }
+  .exam-submit-modal .modal-actions .btn.secondary { order: 2; }
+}
+
+/* Skeleton halaman pengumuman (bentuk sama dengan empty state) */
+.announcement-card[role="status"] { display: flex; flex-direction: column; gap: 10px; }
+.announcement-skeleton-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 32px 20px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+/* Form ujian: checkbox acak custom (sama dengan checkbox ujian peserta) + ikon info */
+.cbt-form-checks input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  transition: background 0.15s, border-color 0.15s;
+}
+.cbt-form-checks input[type="checkbox"]::before {
+  content: "";
+  width: 4px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+.cbt-form-checks input[type="checkbox"]:hover { border-color: #94a3b8; }
+.cbt-form-checks input[type="checkbox"]:checked { border-color: var(--primary); background: var(--primary); }
+.cbt-form-checks input[type="checkbox"]:checked::before { transform: rotate(45deg) scale(1); }
+.cbt-form-checks input[type="checkbox"]:focus-visible { outline: 2px solid rgba(46, 196, 182, .4); outline-offset: 2px; }
+
+.cbt-info-tip {
+  position: relative;
+  display: inline-flex;
+  color: #94a3b8;
+  cursor: help;
+  outline: none;
+}
+.cbt-info-tip:hover,
+.cbt-info-tip:focus { color: var(--primary); }
+.cbt-info-tip > span {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  width: 240px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+  pointer-events: none;
+}
+.cbt-info-tip > span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #0f172a;
+}
+.cbt-info-tip:hover > span,
+.cbt-info-tip:focus > span { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+/* Modal Hitung Ranking (berisi cutoff kelulusan per jenjang) */
+.cbt-ranking-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .25);
+}
+.cbt-ranking-modal .cbt-modal-title { margin-bottom: 1rem; }
+.cbt-ranking-desc { margin: 0 0 1.25rem; font-size: 0.875rem; color: #64748b; }
+.cbt-ranking-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+.cbt-ranking-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: #94a3b8; }
+.cbt-ranking-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.cbt-btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+.cbt-btn.primary svg { color: #fff; }
+.cbt-btn.primary:hover:not(:disabled) { background: #26a99c; border-color: #26a99c; }
+.cbt-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Modal Publish Pengumuman: pilihan format berupa kartu + upload/URL konsisten */
+.cbt-publish-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .25);
+}
+.cbt-publish-modal .cbt-modal-title { margin-bottom: 1.25rem; }
+.cbt-publish-alert {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #92400e;
+}
+.cbt-publish-alert svg { flex-shrink: 0; margin-top: 1px; color: #d97706; }
+.cbt-publish-alert p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.cbt-publish-label {
+  display: block;
+  margin: 1.5rem 0 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+.cbt-publish-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.cbt-publish-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.cbt-publish-option:hover { border-color: #94a3b8; }
+.cbt-publish-option.active {
+  border-color: var(--primary);
+  background: rgba(46, 196, 182, .06);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, .12);
+}
+.cbt-publish-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.cbt-publish-option:has(input:focus-visible) { outline: 2px solid rgba(46, 196, 182, .5); outline-offset: 2px; }
+.cbt-publish-option-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #64748b;
+}
+.cbt-publish-option.active .cbt-publish-option-icon { background: rgba(46, 196, 182, .15); color: var(--primary); }
+.cbt-publish-option strong { font-size: 0.9rem; color: #0f172a; }
+.cbt-publish-option > span:last-child { font-size: 0.78rem; line-height: 1.45; color: #64748b; }
+.cbt-publish-field { margin-top: 1rem; }
+.cbt-publish-field .cbt-publish-label { margin-top: 0; }
+@media (max-width: 600px) {
+  .cbt-publish-modal { padding: 1.5rem; }
+  .cbt-publish-options { grid-template-columns: 1fr; }
+}
+
+/* Tombol unduh PDF pengumuman (button, bukan <a>) */
+button.announcement-link-btn { border: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+button.announcement-link-btn:disabled { opacity: .7; cursor: wait; transform: none; }
+
+/* =====================================================================
+   QA MOBILE & TABLET (halaman peserta) - override di akhir file supaya
+   menang dari aturan responsif lama di atas
+   ===================================================================== */
+
+/* --- Header: satu baris (logo kiri, Masuk/Logout kanan) --- */
+@media (max-width: 768px) {
+  .app-header-inner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+
+  .app-header .logo {
+    order: 1;
+    font-size: 19px;
+  }
+
+  .app-header .right {
+    order: 2;
+    width: auto;
+    margin-left: auto;
+  }
+
+  .app-header .user-menu {
+    width: auto;
+    margin-top: 0;
+  }
+
+  /* Menu baris kedua hanya kalau isinya lebih dari satu (admin). Untuk
+     peserta isinya cuma "Daftar Lomba" = sama dengan klik logo */
+  .app-header .nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .app-header .nav:not(:has(button + button)) {
+    display: none;
+  }
+
+  .app-header .nav button {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .app-header .logout-btn,
+  .app-header .login-btn {
+    min-height: 36px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+}
+
+/* --- Beranda --- */
+@media (max-width: 768px) {
+  .competition-hero {
+    padding: 28px 8px 8px;
+  }
+
+  .competition-hero h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  .competition-hero p {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .competitions-page .poster {
+    aspect-ratio: 1 / 1;
+    padding: 10px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1024px) {
+  .competitions-page .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .badge-level {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+}
+
+/* --- Detail lomba --- */
+@media (max-width: 1024px) {
+  /* Poster tidak melebar memenuhi layar tablet */
+  .competition-detail-page .event-right {
+    max-width: 380px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .competition-detail-page .container {
+    margin: 20px auto;
+    padding: 0 16px;
+  }
+
+  .competition-detail-page .event-hero {
+    padding: 20px 16px;
+    gap: 20px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  .competition-detail-page .event-right {
+    max-width: 300px;
+  }
+
+  .competition-detail-page .event-left h1 {
+    margin: 10px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  .hero-facts > div {
+    gap: 12px;
+  }
+
+  .hero-facts small {
+    flex-shrink: 0;
+  }
+
+  .level-chips {
+    justify-content: flex-end;
+  }
+
+  .competition-detail-page .detail-card h3 {
+    font-size: 18px;
+  }
+
+  /* Pendaftaran kolektif saya: badge status turun ke bawah kalau sempit */
+  .collective-item {
+    flex-wrap: wrap;
+    text-align: left;
+  }
+
+  .collective-item > span:first-child {
+    flex: 1 1 160px;
+  }
+
+  .wa-float {
+    right: 16px;
+    bottom: 16px;
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* --- Halaman pendaftaran kolektif: tabel jadi kartu ber-label --- */
+@media (max-width: 768px) {
+  .collective-page .card td {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    word-break: break-word;
+  }
+
+  .collective-page .card td::before {
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: normal;
+  }
+
+  .collective-page .card td.cell-actions {
+    padding-left: 0 !important;
+    min-height: 0;
+  }
+
+  .collective-page .card td.cell-actions::before {
+    content: none;
+  }
+
+  .collective-page .card td.cell-actions .row-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .collective-page .card td.cell-actions .btn {
+    width: auto;
+    min-height: 38px;
+    padding: 8px 16px;
+  }
+
+  .collective-page .card td.cell-actions:empty,
+  .collective-page .card td.cell-actions:has(.row-actions:empty) {
+    display: none;
+  }
+}
+
+/* --- Halaman ujian --- */
+@media (max-width: 768px) {
+  .exam-topbar-right .exam-timer {
+    width: auto;
+  }
+
+  /* Nomor soal: kotak ukuran tetap, tidak melebar memenuhi layar */
+  .question-grid {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 52px));
+  }
+}
+
+/* Tablet: Terjawab, Sisa Waktu, Submit sejajar satu baris */
+@media (min-width: 601px) and (max-width: 768px) {
+  .exam-topbar-right {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .exam-topbar-right .exam-stat,
+  .exam-topbar-right .exam-timer {
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* HP kecil: kolom No & Benar/Salah dipersempit supaya pernyataan lega */
+@media (max-width: 480px) {
+  .tf-table-exam th,
+  .tf-table-exam td {
+    padding: 10px 6px;
+  }
+
+  .tf-table-exam .tf-no {
+    width: 28px;
+  }
+
+  .tf-table-exam .tf-choice {
+    width: 50px;
+  }
+
+  .tf-table-exam th.tf-choice {
+    font-size: 0.72rem;
+  }
+}
+
+/* --- Form Daftar Akun: Tanggal Lahir dengan ikon seperti input lain --- */
+.auth-input > svg {
+  z-index: 1;
+}
+
+.auth-input .react-datepicker-wrapper {
+  width: 100%;
+}
+
+.auth-split .auth-input .datepicker-input.auth-date {
+  padding-left: 42px;
+}
+
+/* Baris "Kamu" di daftar siswa kolektif: satu kartu ringkas selebar kolom
+   input (nama + badge, lalu tanggal lahir/keterangan) */
+.self-row-card {
+  grid-column: 2 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid rgba(46, 196, 182, 0.35);
+  border-radius: 10px;
+  background: rgba(46, 196, 182, 0.06);
+}
+
+.self-row-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.self-row-main b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.self-row-meta {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.self-row-main .self-tag {
+  margin-left: 0;
+}
+
+/* Badge boleh turun baris - sebelumnya nowrap & mendorong form keluar layar */
+.self-tag {
+  white-space: normal;
+}
+
+.student-row.self-row {
+  padding-bottom: 10px;
+}
+
+/* HP sempit (mis. Fold terlipat 344px): 5 nomor soal muat satu baris */
+@media (max-width: 400px) {
+  .question-grid {
+    grid-template-columns: repeat(auto-fill, 42px);
+    gap: 6px;
+  }
+}
+
+/* HP: kartu judul pendaftaran, stepper, dan baris siswa */
+@media (max-width: 640px) {
+  /* Badge jenis pendaftaran & keterangan ditumpuk di tengah */
+  .event-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  /* Stepper: label satu baris, garis penghubung mengisi ruang tersisa */
+  .reg-stepper {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .reg-step {
+    gap: 8px;
+  }
+
+  .reg-step + .reg-step {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .reg-step + .reg-step::before {
+    flex: 1;
+    min-width: 12px;
+    width: auto;
+    margin-right: 0;
+  }
+
+  .reg-step-text b {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* Baris siswa: nama + tombol hapus di baris 1, tanggal lahir selebar
+     penuh di baris 2 (lebarnya sama dengan input nama & kartu "Kamu") */
+  .student-row:not(.self-row) > input[type="text"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .student-row:not(.self-row) > .icon-btn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .student-row:not(.self-row) .react-datepicker-wrapper {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .student-row:not(.self-row) > .student-no {
+    grid-row: 1;
+  }
+}
+
+/* =====================================================================
+   Halaman ujian di HP/tablet: bar Terjawab + Sisa Waktu + Submit ringkas
+   dan menempel di atas saat scroll (timer selalu terlihat), soal naik ke
+   layar pertama
+   ===================================================================== */
+@media (max-width: 768px) {
+  /* Header situs tidak ikut menempel di halaman ujian - gantinya bar ujian */
+  .exam-page .app-header {
+    position: static;
+  }
+
+  .exam-shell {
+    margin-top: 14px;
+    padding: 0 12px;
+  }
+
+  .exam-topbar {
+    position: sticky;
+    top: 8px;
+    z-index: 45;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .96);
+    border-color: #e2e8f0;
+  }
+
+  .exam-topbar .exam-eyebrow {
+    display: none;
+  }
+
+  .exam-topbar h1 {
+    font-size: 17px;
+    line-height: 1.3;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .exam-topbar-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .exam-topbar-right .exam-stat,
+  .exam-topbar-right .exam-timer {
+    width: auto;
+    min-width: 0;
+    height: 48px;
+    min-height: 0;
+    padding: 4px 10px;
+    border-radius: 10px;
+  }
+
+  .exam-topbar-right .exam-stat span,
+  .exam-topbar-right .exam-timer span {
+    font-size: 11px;
+  }
+
+  .exam-topbar-right .exam-stat strong,
+  .exam-topbar-right .exam-timer strong {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .exam-topbar-right .exam-submit-btn {
+    grid-column: auto;
+    width: auto;
+    height: 48px;
+    min-height: 0;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  /* Nomor soal: lebih ringkas, keterangan warna sebaris */
+  .question-navigator {
+    padding: 14px 16px;
+  }
+
+  .question-navigator-title {
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+
+  .question-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+
+  .exam-layout {
+    gap: 12px;
+  }
+
+  .exam-question-panel {
+    padding: 16px;
+  }
+
+
+  .exam-question-text {
+    font-size: 17px;
+    line-height: 1.55;
+  }
+}
+
+/* HP sempit (≤400px, mis. Fold terlipat/iPhone SE): kotak & tombol
+   dirapatkan supaya 3 kotak tetap muat satu baris */
+@media (max-width: 400px) {
+  .exam-topbar-right .exam-stat,
+  .exam-topbar-right .exam-timer {
+    padding: 4px 8px;
+  }
+
+  .exam-topbar-right .exam-stat strong,
+  .exam-topbar-right .exam-timer strong {
+    font-size: 14px;
+  }
+
+  .exam-topbar-right .exam-submit-btn {
+    padding: 0 10px;
+    font-size: 12px;
   }
 }

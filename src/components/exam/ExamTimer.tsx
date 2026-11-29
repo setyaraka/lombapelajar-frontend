@@ -36,7 +36,7 @@ export default function ExamTimer({ serverTime, expiredAt, onExpire }: Props) {
 
   return (
     <div className={`exam-timer ${danger ? "danger" : ""}`} aria-live="polite">
-      <span>Waktu</span>
+      <span>Sisa Waktu</span>
       <strong>
         {[hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":")}
       </strong>

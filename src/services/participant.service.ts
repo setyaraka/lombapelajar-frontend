@@ -5,8 +5,20 @@ export const getParticipants = async (params: {
   perPage: number;
   search: string;
   status: string;
+  // "" = semua, "individual" atau "collective"
+  type?: string;
 }) => {
   const res = await api.get("/admin/registrations", { params });
+  return res.data;
+};
+
+// Admin mengoreksi jenjang pendaftaran individu. removedAssignments = jumlah
+// penugasan ujian jenjang lama yang dilepas.
+export const updateParticipantLevel = async (id: string, level: string) => {
+  const res = await api.patch<{ level: string; removedAssignments: number }>(
+    `/admin/registrations/${id}/level`,
+    { level }
+  );
   return res.data;
 };
 

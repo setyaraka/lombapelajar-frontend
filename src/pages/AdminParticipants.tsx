@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { School, Trophy, Users } from "lucide-react";
+import { Trophy, Users } from "lucide-react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import ParticipantsTab from "../components/admin/ParticipantsTab";
 import CompetitionsTab from "../components/admin/CompetitionsTab";
-import CollectiveTab from "../components/admin/CollectiveTab";
 
-type Tab = "participants" | "collective" | "competitions";
+// Pendaftar kolektif tampil di tab Peserta (filter "Jenis"), bukan tab sendiri
+type Tab = "participants" | "competitions";
 
 const TABS: { key: Tab; label: string; Icon: typeof Users }[] = [
   { key: "participants", label: "Peserta", Icon: Users },
-  { key: "collective", label: "Kolektif", Icon: School },
   { key: "competitions", label: "Lomba", Icon: Trophy },
 ];
 
@@ -41,7 +40,6 @@ export default function AdminParticipants() {
 
         {/* TAB CONTENT */}
         {tab === "participants" && <ParticipantsTab />}
-        {tab === "collective" && <CollectiveTab />}
         {tab === "competitions" && <CompetitionsTab />}
       </div>
 

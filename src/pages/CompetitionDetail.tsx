@@ -20,10 +20,10 @@ import FileUploadField from "../components/FileUploadField";
 import ImageUploadField from "../components/admin/ImageUploadField";
 import {
   BadgePercent,
+  CalendarClock,
   CheckCircle2,
   ExternalLink,
   FileDown,
-  FileText,
   FileUp,
   Link2,
   Megaphone,
@@ -39,6 +39,7 @@ import { Helmet } from "react-helmet-async";
 import { useAuth } from "../auth/useAuth";
 import { ExamAPI, type ExamScheduleItem } from "../services/exam.service";
 import { ExamResume } from "../components/exam/ExamResume";
+import api from "../api/axios";
 
 type ApiError = {
   response?: {
@@ -86,6 +87,7 @@ export default function CompetitionDetail() {
 
   const [loading, setLoading] = useState(true);
   const [downloadJuknisLoading, setDownloadJuknisLoading] = useState(false);
+  const [downloadAnnouncementLoading, setDownloadAnnouncementLoading] = useState(false);
   const [startExamLoadingId, setStartExamLoadingId] = useState<string | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -118,19 +120,15 @@ export default function CompetitionDetail() {
   const handleOpenViewAnnouncementModal = () => {
     // Kalau pengumumannya cuma PDF (tanpa link tambahan) — baik dari mode
     // "PDF Otomatis" maupun "Upload PDF" di Publish Pengumuman — modal ini
-    // isinya cuma bakal berupa satu tombol "Lihat PDF Pengumuman" doang,
-    // jadi langsung buka PDF-nya di tab baru daripada lewat modal yang jadi
-    // klik dua kali buat hal yang sama.
+    // isinya cuma bakal berupa satu tombol "Unduh PDF Pengumuman" doang,
+    // jadi langsung unduh PDF-nya daripada lewat modal yang jadi klik dua
+    // kali buat hal yang sama.
     if (
       competition?.announcementPoster &&
       competition.announcementPoster.toLowerCase().endsWith(".pdf") &&
       !competition.announcementLink
     ) {
-      window.open(
-        `${import.meta.env.VITE_API_URL}/files/${competition.announcementPoster}`,
-        "_blank",
-        "noopener,noreferrer"
-      );
+      void handleDownloadAnnouncementPdf();
       return;
     }
     setShowViewAnnouncementModal(true);
@@ -322,6 +320,31 @@ export default function CompetitionDetail() {
       toast.error("Gagal download juknis");
     } finally {
       setDownloadJuknisLoading(false);
+    }
+  };
+
+  // PDF pengumuman diunduh lewat instance api (bawa token login) - link biasa
+  // ke /files/* tidak mengirim header Authorization, jadi ditolak backend
+  // (401) dan di demo jatuh ke halaman login.
+  const handleDownloadAnnouncementPdf = async () => {
+    if (!competition?.announcementPoster) return;
+    try {
+      setDownloadAnnouncementLoading(true);
+      const res = await api.get<Blob>(`/files/${competition.announcementPoster}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Pengumuman ${competition.title}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(getErrorMessage(err) || "Gagal mengunduh PDF pengumuman");
+    } finally {
+      setDownloadAnnouncementLoading(false);
     }
   };
 
@@ -783,15 +806,15 @@ export default function CompetitionDetail() {
                       // Publish Pengumuman (halaman Hasil Ujian & Export) bisa mengisi slot
                       // ini dengan PDF - <img> tidak bisa menampilkannya, jadi tampil
                       // sebagai tombol buka file.
-                      <a
-                        href={`${import.meta.env.VITE_API_URL}/files/${competition.announcementPoster}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
                         className="announcement-link-btn"
+                        onClick={handleDownloadAnnouncementPdf}
+                        disabled={downloadAnnouncementLoading}
                       >
-                        <FileText size={18} />
-                        Lihat PDF Pengumuman
-                      </a>
+                        <FileDown size={18} />
+                        {downloadAnnouncementLoading ? "Mengunduh..." : "Unduh PDF Pengumuman"}
+                      </button>
                     )}
                     {competition.announcementLink && (
                       <a
@@ -835,7 +858,7 @@ export default function CompetitionDetail() {
           {/* HERO */}
           <div className="event-hero">
             <div className="event-left">
-              <span className="badge">{competition.category.toUpperCase()}</span>
+              <span className="badge category-badge">{competition.category.toUpperCase()}</span>
               <h1>{competition.title}</h1>
 
               <div className="hero-facts">
@@ -969,9 +992,13 @@ export default function CompetitionDetail() {
                     itu punya registrasi ke kompetisi ini). Admin selalu bisa
                     lihat, dipakai buat preview pengumuman yang peserta lihat. */}
                 {(user?.role === "ADMIN" || competition.registrationStatus) && (
-                  <button className="cbt-btn" onClick={handleOpenViewAnnouncementModal}>
+                  <button
+                    className="cbt-btn"
+                    onClick={handleOpenViewAnnouncementModal}
+                    disabled={downloadAnnouncementLoading}
+                  >
                     <Megaphone size={16} />
-                    Lihat Pengumuman
+                    {downloadAnnouncementLoading ? "Mengunduh..." : "Lihat Pengumuman"}
                   </button>
                 )}
                 {/* Upload/Lihat Karya disembunyikan sementara — belum ada alur
@@ -1087,29 +1114,23 @@ export default function CompetitionDetail() {
             </div>
 
             {competition.examSchedule.length > 0 && (
-              <div className="detail-card">
+              // Lebar penuh (2 kolom) supaya tidak menyisakan ruang kosong di
+              // sebelahnya; tiap ujian satu baris: info di kiri, tombol di kanan
+              <div className="detail-card exam-schedule-card">
                 <h3>Jadwal Ujian</h3>
                 {competition.examSchedule.map((exam) => (
-                  <div
-                    key={exam.examId}
-                    className="mt-1"
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: "0.75rem",
-                      flexWrap: "wrap",
-                      borderBottom: "1px solid #e2e8f0",
-                      paddingBottom: "0.75rem",
-                      marginBottom: "0.75rem",
-                    }}
-                  >
-                    <div>
-                      <b>{exam.examTitle}</b>
-                      {exam.stageName && <span> ({exam.stageName})</span>}
-                      <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
-                        {formatExamSchedule(exam.startAt, exam.endAt)}
+                  <div key={exam.examId} className="exam-schedule-item">
+                    <div className="exam-schedule-info">
+                      <div className="exam-schedule-title">
+                        <b>{exam.examTitle}</b>
+                        {exam.stageName && (
+                          <span className="exam-schedule-stage">{exam.stageName}</span>
+                        )}
                       </div>
+                      <span className="exam-schedule-time">
+                        <CalendarClock size={15} />
+                        {formatExamSchedule(exam.startAt, exam.endAt)}
+                      </span>
                     </div>
 
                     {exam.status === "FINISHED" ? (
@@ -1140,22 +1161,24 @@ export default function CompetitionDetail() {
             )}
           </div>
 
-          {/* TIMELINE */}
-          <div className="detail-card timeline">
-            <h3>Timeline</h3>
+          {/* TIMELINE - disembunyikan kalau panitia belum mengisi */}
+          {competition.timeline.length > 0 && (
+            <div className="detail-card timeline">
+              <h3>Timeline</h3>
 
-            <div className="timeline-steps">
-              {competition.timeline.map((t, i) => (
-                <div className="step" key={i}>
-                  <div className="circle">{i + 1}</div>
-                  <div className="step-info">
-                    <b>{t.title}</b>
-                    <span>{t.date}</span>
+              <div className="timeline-steps">
+                {competition.timeline.map((t, i) => (
+                  <div className="step" key={i}>
+                    <div className="circle">{i + 1}</div>
+                    <div className="step-info">
+                      <b>{t.title}</b>
+                      <span>{t.date}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <Footer />

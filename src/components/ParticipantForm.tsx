@@ -271,41 +271,55 @@ export default function ParticipantForm({
           {showSelfRow && self && (
             <div className="student-row self-row">
               <span className="student-no">1</span>
-              <div className="self-row-name">
-                <b>{self.name}</b>
-                <span className="self-tag">
-                  {selfParticipant ? "Kamu · sudah terdaftar, tidak ditagih lagi" : "Kamu"}
-                </span>
-              </div>
               {selfParticipant || self.birthDate ? (
-                <div className="self-row-date">
-                  {self.birthDate
-                    ? new Date(self.birthDate).toLocaleDateString("id-ID", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        timeZone: "Asia/Jakarta",
-                      })
-                    : "-"}
+                // Data diri sudah lengkap: satu kartu ringkas (nama + tanggal
+                // lahir) selebar kolom input, bukan dua kotak terpisah
+                <div className="self-row-card">
+                  <div className="self-row-main">
+                    <b>{self.name}</b>
+                    <span className="self-tag">Kamu</span>
+                  </div>
+                  <span className="self-row-meta">
+                    {[
+                      self.birthDate &&
+                        `Lahir ${new Date(self.birthDate).toLocaleDateString("id-ID", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          timeZone: "Asia/Jakarta",
+                        })}`,
+                      selfParticipant && "Sudah terdaftar, tidak ditagih lagi",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </div>
               ) : (
-                <DatePicker
-                  selected={form.selfBirthDate ? new Date(`${form.selfBirthDate}T00:00:00`) : null}
-                  onChange={(date: Date | null) =>
-                    updateForm({ selfBirthDate: date ? toLocalYMD(date) : "" })
-                  }
-                  locale={localeId}
-                  dateFormat="dd/MM/yyyy"
-                  placeholderText="Tanggal lahirmu"
-                  maxDate={new Date()}
-                  showYearDropdown
-                  showMonthDropdown
-                  dropdownMode="select"
-                  className={errors.selfBirthDate && !form.selfBirthDate ? "input-error" : ""}
-                  title="Tanggal lahirmu"
-                />
+                <>
+                  <div className="self-row-name">
+                    <b>{self.name}</b>
+                    <span className="self-tag">Kamu</span>
+                  </div>
+                  <DatePicker
+                    selected={
+                      form.selfBirthDate ? new Date(`${form.selfBirthDate}T00:00:00`) : null
+                    }
+                    onChange={(date: Date | null) =>
+                      updateForm({ selfBirthDate: date ? toLocalYMD(date) : "" })
+                    }
+                    locale={localeId}
+                    dateFormat="dd/MM/yyyy"
+                    placeholderText="Tanggal lahirmu"
+                    maxDate={new Date()}
+                    showYearDropdown
+                    showMonthDropdown
+                    dropdownMode="select"
+                    className={errors.selfBirthDate && !form.selfBirthDate ? "input-error" : ""}
+                    title="Tanggal lahirmu"
+                  />
+                  <span className="self-row-spacer" aria-hidden="true" />
+                </>
               )}
-              <span className="self-row-spacer" aria-hidden="true" />
             </div>
           )}
 
