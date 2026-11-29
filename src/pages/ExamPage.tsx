@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import Loading from "../components/Loading";
+import { ExamSkeleton } from "../components/Skeleton";
 import ExamTimer from "../components/exam/ExamTimer";
 import QuestionNavigator from "../components/exam/QuestionNavigator";
 import { useAnswerAutosave } from "../components/exam/AnswerAutosave";
@@ -120,7 +120,7 @@ export default function ExamPage() {
     [attemptId, autosave, navigate, payload, submitting]
   );
 
-  if (loading || !payload || !activeQuestion) return <Loading fullScreen text="Memuat ujian..." />;
+  if (loading || !payload || !activeQuestion) return <ExamSkeleton />;
 
   return (
     <div className="exam-page">

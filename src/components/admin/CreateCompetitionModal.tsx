@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isMahasiswa } from "../../helper/levelTerms";
 import {
   createCompetition,
   getCompetition,
@@ -14,6 +15,7 @@ import { toLocalYMD } from "../../helper/date";
 import type { DiscountType } from "../../services/competition.service";
 import { getErrorMessage } from "../../helper/errorHandler";
 import ImageUploadField from "./ImageUploadField";
+import SearchableDropdown from "../SearchableDropdown";
 import PhoneInput from "../PhoneInput";
 import { getPhoneError, toInternationalPhone } from "../../helper/phone";
 import { Check, Plus, Trash2, X } from "lucide-react";
@@ -136,11 +138,21 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
 
   // Contoh perhitungan di bawah setting diskon, supaya admin langsung
   // melihat efek angka yang diisi (rumus sama dengan helper/pricing.ts).
+  // Istilah peserta mengikuti jenjang yang dipilih: khusus mahasiswa ->
+  // "mahasiswa", campuran dengan mahasiswa -> "peserta", selain itu "siswa".
+  const noun =
+    levels.length > 0 && levels.every((lv) => isMahasiswa(lv))
+      ? "mahasiswa"
+      : levels.some((lv) => isMahasiswa(lv))
+        ? "peserta"
+        : "siswa";
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
+
   const discountExample = (() => {
     const count = Number(discountMinStudents);
     const unitPrice = Number(price);
     if (count < 2 || !unitPrice || !Number(discountValue)) {
-      return "Isi harga, minimal siswa, dan besar potongan untuk melihat contoh perhitungan.";
+      return `Isi harga, minimal ${noun}, dan besar potongan untuk melihat contoh perhitungan.`;
     }
     const perStudent = getDiscountPerStudent(
       {
@@ -153,9 +165,9 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
       count
     );
     return (
-      `Contoh: daftar ${count} siswa × ${rupiah(unitPrice)} → potongan ${rupiah(perStudent)}/siswa ` +
+      `Contoh: daftar ${count} ${noun} × ${rupiah(unitPrice)} → potongan ${rupiah(perStudent)}/${noun} ` +
       `→ total ${rupiah((unitPrice - perStudent) * count)} (normal ${rupiah(unitPrice * count)}). ` +
-      "Siswa susulan tidak mendapat diskon."
+      `${Noun} susulan tidak mendapat diskon.`
     );
   })();
 
@@ -252,7 +264,7 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
 
     if (discountEnabled) {
       if (Number(discountMinStudents) < 2) {
-        return toast.error("Minimal siswa untuk diskon harus 2 atau lebih");
+        return toast.error(`Minimal ${noun} untuk diskon harus 2 atau lebih`);
       }
       if (!Number(discountValue)) return toast.error("Isi nilai diskon!");
       if (discountType === "PERCENT" && Number(discountValue) > 100) {
@@ -566,16 +578,17 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
                 </Field>
 
                 <Field label="Kategori" htmlFor="category" required>
-                  <select
+                  <SearchableDropdown
                     id="category"
+                    placeholder="Pilih kategori"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    <option value="">Pilih kategori</option>
-                    <option value="akademi">Akademik</option>
-                    <option value="bahasa">Bahasa</option>
-                    <option value="sains">Sains</option>
-                  </select>
+                    onChange={setCategory}
+                    options={[
+                      { value: "akademi", label: "Akademik" },
+                      { value: "bahasa", label: "Bahasa" },
+                      { value: "sains", label: "Sains" },
+                    ]}
+                  />
                 </Field>
 
                 <div className="checkbox-group-wrapper full">
@@ -645,12 +658,18 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
                       locale={id}
                       dateFormat="dd/MM/yyyy"
                       placeholderText="Pilih tanggal"
+                      // Deadline tidak boleh sebelum hari ini (hari ini masih boleh,
+                      // karena deadline berlaku sampai akhir hari WIB)
+                      minDate={new Date()}
                       className="datepicker-input"
+                      // Dirender di body supaya kalender tidak tertutup field lain
+                      // di modal (mis. dropdown jenis diskon)
+                      portalId="datepicker-portal"
                     />
                   </div>
                 </Field>
 
-                <Field label="Biaya pendaftaran per siswa" htmlFor="price" required>
+                <Field label={`Biaya pendaftaran per ${noun}`} htmlFor="price" required>
                   <div className="input-affix">
                     <span className="affix">Rp</span>
                     <input
@@ -681,7 +700,7 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
                   <div className="discount-settings full">
                     <div className="discount-row">
                       <div className="discount-field">
-                        <label htmlFor="discountMinStudents">Minimal siswa</label>
+                        <label htmlFor="discountMinStudents">Minimal {noun}</label>
                         <input
                           id="discountMinStudents"
                           placeholder="Contoh: 10"
@@ -694,18 +713,20 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
                       </div>
                       <div className="discount-field">
                         <label htmlFor="discountType">Jenis potongan</label>
-                        <select
+                        <SearchableDropdown
                           id="discountType"
                           value={discountType}
-                          onChange={(e) => {
-                            setDiscountType(e.target.value as DiscountType);
+                          onChange={(v) => {
+                            if (v === discountType) return;
+                            setDiscountType(v as DiscountType);
                             // Nilai lama tidak relevan lagi (10% bukan Rp10)
                             setDiscountValue("");
                           }}
-                        >
-                          <option value="PERCENT">Persen (%)</option>
-                          <option value="NOMINAL">Nominal per siswa (Rp)</option>
-                        </select>
+                          options={[
+                            { value: "PERCENT", label: "Persen (%)" },
+                            { value: "NOMINAL", label: `Nominal per ${noun} (Rp)` },
+                          ]}
+                        />
                       </div>
                       <div className="discount-field">
                         <label htmlFor="discountValue">Besar potongan</label>
@@ -888,6 +909,9 @@ export default function CreateCompetitionModal({ open, onClose, competitionId, o
                     />
                     <div className="form-list-date">
                       <DatePicker
+                        portalId="datepicker-portal"
+                        // Jadwal timeline tidak boleh sebelum hari ini
+                        minDate={new Date()}
                         selectsRange={true}
                         startDate={t.startDate ? new Date(t.startDate) : undefined}
                         endDate={t.endDate ? new Date(t.endDate) : undefined}

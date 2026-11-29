@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { getLevelTerms } from "../helper/levelTerms";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { useEffect, useState } from "react";
@@ -8,13 +9,30 @@ import {
   toCompetitionDetailVM,
   type CompetitionDetailVM,
 } from "../mapper/competition-detail.mapper";
-import Loading from "../components/Loading";
+import { PageSkeleton } from "../components/Skeleton";
 import LoadingButton from "../components/LoadingButton";
 import imageCompression from "browser-image-compression";
 import { reuploadRegistrationProof, uploadCreation } from "../services/registration.service";
 import { uploadProofFile } from "../services/payment.service";
 import { CollectiveAPI, type CollectiveGroup } from "../services/collective.service";
 import ProofFileInput from "../components/ProofFileInput";
+import FileUploadField from "../components/FileUploadField";
+import ImageUploadField from "../components/admin/ImageUploadField";
+import {
+  BadgePercent,
+  CheckCircle2,
+  ExternalLink,
+  FileDown,
+  FileText,
+  FileUp,
+  Link2,
+  Megaphone,
+  Settings2,
+  Upload,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { getErrorMessage } from "../helper/errorHandler";
 import toast from "react-hot-toast";
 import { Helmet } from "react-helmet-async";
@@ -156,23 +174,26 @@ export default function CompetitionDetail() {
     setShowAnnouncementModal(true);
   };
 
-  const handleAnnouncementFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
+  const selectAnnouncementFile = async (selected: File) => {
+    let next = selected;
     try {
-      const compressed = await imageCompression(selected, {
+      next = await imageCompression(selected, {
         maxSizeMB: 1,
         maxWidthOrHeight: 1280,
         useWebWorker: true,
       });
-      setAnnouncementFile(compressed);
-      setAnnouncementFilePreview(URL.createObjectURL(compressed));
-      setClearAnnouncementPoster(false);
     } catch {
-      setAnnouncementFile(selected);
-      setAnnouncementFilePreview(URL.createObjectURL(selected));
-      setClearAnnouncementPoster(false);
+      // kompresi gagal: pakai file asli
     }
+    setAnnouncementFile(next);
+    setAnnouncementFilePreview(URL.createObjectURL(next));
+    setClearAnnouncementPoster(false);
+  };
+
+  const removeAnnouncementFile = () => {
+    setAnnouncementFile(null);
+    setAnnouncementFilePreview(null);
+    setClearAnnouncementPoster(true);
   };
 
   const handleSaveAnnouncement = async () => {
@@ -205,37 +226,39 @@ export default function CompetitionDetail() {
     }
   };
 
+  // Jenjang lomba yang belum punya rombongan kolektif milik user ini
+  const remainingCollectiveLevels = competition
+    ? competition.level
+        .split(",")
+        .map((lv) => lv.trim())
+        .filter((lv) => lv && !collectiveGroups.some((g) => g.level === lv))
+    : [];
+
+  // Masih bisa daftar individu: belum punya pendaftaran individu dan belum
+  // ikut sebagai peserta di salah satu rombongan kolektifnya sendiri
+  const canRegisterIndividual =
+    !competition?.registrationStatus &&
+    !collectiveGroups.some((g) => g.students.some((s) => s.isRegistrant));
+
   const defaultPoster = "/default-poster.png";
   const safePoster =
     competition?.poster && !imgError
       ? `${import.meta.env.VITE_API_URL}/files/${competition.poster}`
       : defaultPoster;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
-
-    if (selected.type.startsWith("image/")) {
-      try {
-        const compressed = await imageCompression(selected, {
+  const selectCreationFile = async (selected: File) => {
+    if (!selected.type.startsWith("image/")) return setFile(selected);
+    try {
+      setFile(
+        await imageCompression(selected, {
           maxSizeMB: 1,
           maxWidthOrHeight: 1280,
           useWebWorker: true,
-        });
-        setFile(compressed);
-      } catch {
-        setFile(selected);
-      }
-    } else {
+        })
+      );
+    } catch {
       setFile(selected);
     }
-  };
-
-  const handleJuknisChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
-
-    setJuknisFile(selected);
   };
 
   const handleUploadJuknis = async () => {
@@ -341,10 +364,10 @@ export default function CompetitionDetail() {
         if (!id) return;
         const res = await getCompetition(id);
         setCompetition(toCompetitionDetailVM(res));
+        // Ditunggu sebelum halaman tampil, supaya tombol daftar yang muncul
+        // sudah memperhitungkan pendaftaran kolektif (tidak "berkedip").
         if (localStorage.getItem("token")) {
-          CollectiveAPI.listMine({ competitionId: id })
-            .then(setCollectiveGroups)
-            .catch(() => setCollectiveGroups([]));
+          setCollectiveGroups(await CollectiveAPI.listMine({ competitionId: id }).catch(() => []));
         }
       } catch (err) {
         console.error(err);
@@ -373,7 +396,11 @@ export default function CompetitionDetail() {
     }
   };
 
-  if (loading) return <Loading fullScreen text="Memuat detail lomba..." />;
+  if (loading) {
+    return (
+      <PageSkeleton className="competition-detail-page" label="Memuat detail lomba" sections={2} />
+    );
+  }
   if (!competition) return <div className="container">Lomba tidak ditemukan</div>;
 
   return (
@@ -438,24 +465,34 @@ export default function CompetitionDetail() {
       )}
       {showUploadModal && (
         <div className="modal-overlay" onClick={() => setShowUploadModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              Upload Karya
-              <button className="btn-icon" onClick={() => setShowUploadModal(false)}>
-                ✕
+          <div className="modal detail-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header competition-modal-header">
+              <div>
+                <h2>Upload Karya</h2>
+                <p>{competition.title}</p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowUploadModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
               </button>
             </div>
 
             <div className="modal-body">
-              <p className="label">Upload file (PDF, PNG, JPG, JPEG)</p>
-
-              <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={handleFileChange} />
-
-              {file && (
-                <div className="mt-2">
-                  📄 <b>{file.name}</b>
-                </div>
-              )}
+              <FileUploadField
+                id="creation-file"
+                fileName={file?.name ?? null}
+                fileSize={file?.size}
+                accept=".pdf,.png,.jpg,.jpeg"
+                extensions={["pdf", "png", "jpg", "jpeg"]}
+                emptyText="Klik atau seret file karya ke sini"
+                emptyHint="PDF, PNG, atau JPG. Gambar dikompres otomatis."
+                onSelect={selectCreationFile}
+                onRemove={() => setFile(null)}
+              />
             </div>
 
             <div className="modal-actions">
@@ -464,7 +501,7 @@ export default function CompetitionDetail() {
               </button>
 
               <button className="btn" onClick={handleUploadCreation} disabled={!file || uploading}>
-                {uploading ? "Uploading..." : "Upload"}
+                {uploading ? "Mengupload..." : "Upload"}
               </button>
             </div>
           </div>
@@ -472,23 +509,38 @@ export default function CompetitionDetail() {
       )}
       {showJuknisModal && (
         <div className="modal-overlay" onClick={() => setShowJuknisModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              Upload Juknis
-              <button className="btn-icon" onClick={() => setShowJuknisModal(false)}>
-                ✕
+          <div className="modal detail-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header competition-modal-header">
+              <div>
+                <h2>Upload Juknis</h2>
+                <p>{competition.title}</p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowJuknisModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
               </button>
             </div>
 
             <div className="modal-body">
-              <p className="label">Upload Juknis (PDF saja)</p>
-
-              <input type="file" accept=".pdf" onChange={handleJuknisChange} />
-
-              {juknisFile && (
-                <div className="mt-2">
-                  📄 <b>{juknisFile.name}</b>
-                </div>
+              <FileUploadField
+                id="juknis-file"
+                fileName={juknisFile?.name ?? null}
+                fileSize={juknisFile?.size}
+                accept=".pdf,application/pdf"
+                extensions={["pdf"]}
+                emptyText="Klik atau seret file juknis ke sini"
+                emptyHint="Format PDF"
+                onSelect={(selected) => setJuknisFile(selected)}
+                onRemove={() => setJuknisFile(null)}
+              />
+              {competition.juknis && !juknisFile && (
+                <p className="form-hint">
+                  Lomba ini sudah punya juknis. File yang diupload akan menggantikan juknis lama.
+                </p>
               )}
             </div>
 
@@ -599,127 +651,75 @@ export default function CompetitionDetail() {
       {/* MODAL ATUR PENGUMUMAN (ADMIN) */}
       {showAnnouncementModal && user?.role === "ADMIN" && (
         <div className="modal-overlay" onClick={() => setShowAnnouncementModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              Atur Pengumuman
-              <button className="btn-icon" onClick={() => setShowAnnouncementModal(false)}>
-                ✕
+          <div className="modal detail-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header competition-modal-header">
+              <div>
+                <h2>Atur Pengumuman</h2>
+                <p>Isi link, poster, atau keduanya. Peserta melihatnya di halaman lomba ini.</p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowAnnouncementModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
               </button>
             </div>
 
-            <div
-              className="modal-body"
-              style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-            >
-              <div
-                className="form-group"
-                style={{ display: "flex", flexDirection: "column", gap: "6px" }}
-              >
-                <label style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>
-                  Link URL Pengumuman
-                </label>
-                <input
-                  type="text"
-                  placeholder="https://example.com/pengumuman"
-                  value={announcementLinkInput}
-                  onChange={(e) => setAnnouncementLinkInput(e.target.value)}
-                  style={{
-                    padding: "10px",
-                    borderRadius: "10px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "14px",
-                    width: "100%",
-                  }}
-                />
+            <div className="modal-body">
+              <div className="detail-field">
+                <label htmlFor="announcement-link">Link pengumuman</label>
+                <div className="input-with-icon">
+                  <Link2 size={18} />
+                  <input
+                    id="announcement-link"
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://contoh.com/pengumuman"
+                    value={announcementLinkInput}
+                    onChange={(e) => setAnnouncementLinkInput(e.target.value)}
+                  />
+                </div>
+                <span className="form-hint">Opsional, mis. link Google Drive atau website.</span>
               </div>
 
-              <div
-                className="form-group"
-                style={{ display: "flex", flexDirection: "column", gap: "6px" }}
-              >
-                <label style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>
-                  Foto/Poster Pengumuman
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAnnouncementFileChange}
-                  style={{ fontSize: "13px" }}
-                />
-
-                {announcementFilePreview && (
-                  <div style={{ position: "relative", marginTop: "10px", maxWidth: "200px" }}>
-                    {announcementFilePreview.toLowerCase().endsWith(".pdf") ? (
-                      // File tersimpan bisa PDF kalau diisi lewat "Publish Pengumuman" di
-                      // halaman Hasil Ujian & Export (bukan lewat form ini yang cuma terima
-                      // gambar) — <img> tidak bisa menampilkan PDF, jadi tampilkan sebagai
-                      // tautan buka file.
-                      <a
-                        href={announcementFilePreview}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "block",
-                          padding: "10px",
-                          borderRadius: "8px",
-                          border: "1px solid #e2e8f0",
-                          fontSize: "13px",
-                          color: "#1d4ed8",
-                          textAlign: "center",
-                        }}
-                      >
-                        📄 Lihat PDF tersimpan
-                      </a>
-                    ) : (
-                      <img
-                        src={announcementFilePreview}
-                        alt="Preview Pengumuman"
-                        style={{ width: "100%", borderRadius: "8px", border: "1px solid #e2e8f0" }}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAnnouncementFile(null);
-                        setAnnouncementFilePreview(null);
-                        setClearAnnouncementPoster(true);
-                      }}
-                      style={{
-                        position: "absolute",
-                        top: "4px",
-                        right: "4px",
-                        background: "#ef4444",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "24px",
-                        height: "24px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "12px",
-                        fontWeight: "bold",
-                      }}
-                      title="Hapus foto"
-                    >
-                      ✕
-                    </button>
-                  </div>
+              <div className="detail-field">
+                <label htmlFor="announcement-poster">Poster pengumuman</label>
+                {announcementFilePreview?.toLowerCase().endsWith(".pdf") ? (
+                  // File tersimpan bisa PDF kalau diisi lewat "Publish Pengumuman" di
+                  // halaman Hasil Ujian & Export (form ini sendiri hanya menerima gambar).
+                  <FileUploadField
+                    id="announcement-poster"
+                    fileName="Pengumuman (PDF)"
+                    fileHref={announcementFilePreview}
+                    accept="image/png,image/jpeg"
+                    extensions={["png", "jpg", "jpeg"]}
+                    emptyText=""
+                    onSelect={selectAnnouncementFile}
+                    onRemove={removeAnnouncementFile}
+                  />
+                ) : (
+                  <ImageUploadField
+                    id="announcement-poster"
+                    src={announcementFilePreview}
+                    alt="Poster pengumuman"
+                    emptyText="Klik atau seret gambar poster ke sini"
+                    emptyHint="JPG atau PNG, dikompres otomatis"
+                    onSelect={selectAnnouncementFile}
+                    onRemove={removeAnnouncementFile}
+                  />
                 )}
               </div>
             </div>
 
-            <div
-              className="modal-actions"
-              style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "20px" }}
-            >
+            <div className="modal-actions">
               <button className="btn secondary" onClick={() => setShowAnnouncementModal(false)}>
                 Batal
               </button>
 
               <LoadingButton
-                className="btn approve"
+                className="btn"
                 loading={uploadingAnnouncement}
                 onClick={handleSaveAnnouncement}
               >
@@ -733,105 +733,87 @@ export default function CompetitionDetail() {
       {/* MODAL LIHAT PENGUMUMAN (PESERTA & ADMIN) */}
       {showViewAnnouncementModal && (
         <div className="modal-overlay" onClick={() => setShowViewAnnouncementModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              Pengumuman Lomba
-              <button className="btn-icon" onClick={() => setShowViewAnnouncementModal(false)}>
-                ✕
+          <div className="modal detail-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header competition-modal-header">
+              <div>
+                <h2>Pengumuman Lomba</h2>
+                <p>{competition.title}</p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowViewAnnouncementModal(false)}
+                aria-label="Tutup"
+              >
+                <X size={20} />
               </button>
             </div>
 
-            <div
-              className="modal-body text-center"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "16px",
-                padding: "20px",
-              }}
-            >
+            <div className="modal-body">
               {!competition.announcementPoster && !competition.announcementLink ? (
-                <div style={{ color: "#64748b", fontSize: "15px", padding: "20px 0" }}>
-                  📢 Belum ada pengumuman untuk lomba ini.
+                <div className="empty-state">
+                  <span className="icon">
+                    <Megaphone size={22} />
+                  </span>
+                  <b>Belum ada pengumuman</b>
+                  <span>
+                    Pengumuman lomba akan muncul di sini setelah dipublikasikan oleh panitia.
+                  </span>
                 </div>
               ) : (
-                <>
+                <div className="announcement-view">
                   {competition.announcementPoster &&
-                    (competition.announcementPoster.toLowerCase().endsWith(".pdf") ? (
-                      // Publish Pengumuman (halaman Hasil Ujian & Export) bisa mengisi slot
-                      // ini dengan PDF (mode "PDF Otomatis"/"Upload PDF"), bukan cuma gambar
-                      // seperti upload manual "Atur Pengumuman" — <img> tidak bisa
-                      // menampilkan PDF, jadi untuk kasus ini tampilkan sebagai tautan buka
-                      // file, bukan gambar inline.
+                    !competition.announcementPoster.toLowerCase().endsWith(".pdf") && (
                       <a
+                        className="announcement-poster"
                         href={`${import.meta.env.VITE_API_URL}/files/${competition.announcementPoster}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn primary"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "8px",
-                          padding: "12px 24px",
-                          textDecoration: "none",
-                          width: "auto",
-                          borderRadius: "10px",
-                        }}
-                      >
-                        📄 Lihat PDF Pengumuman
-                      </a>
-                    ) : (
-                      <div
-                        style={{
-                          maxWidth: "100%",
-                          borderRadius: "12px",
-                          overflow: "hidden",
-                          boxShadow: "0 4px 15px rgba(0,0,0,0.08)",
-                          border: "1px solid #e2e8f0",
-                        }}
+                        title="Lihat ukuran penuh"
                       >
                         <img
                           src={`${import.meta.env.VITE_API_URL}/files/${competition.announcementPoster}`}
                           alt="Pengumuman Lomba"
-                          style={{ width: "100%", maxHeight: "400px", objectFit: "contain" }}
                         />
-                      </div>
-                    ))}
+                      </a>
+                    )}
 
-                  {competition.announcementLink && (
-                    <a
-                      href={
-                        competition.announcementLink.startsWith("http")
-                          ? competition.announcementLink
-                          : `https://${competition.announcementLink}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn primary"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "8px",
-                        padding: "12px 24px",
-                        textDecoration: "none",
-                        width: "auto",
-                        borderRadius: "10px",
-                      }}
-                    >
-                      🔗 Buka Link Pengumuman
-                    </a>
-                  )}
-                </>
+                  <div className="announcement-links">
+                    {competition.announcementPoster?.toLowerCase().endsWith(".pdf") && (
+                      // Publish Pengumuman (halaman Hasil Ujian & Export) bisa mengisi slot
+                      // ini dengan PDF - <img> tidak bisa menampilkannya, jadi tampil
+                      // sebagai tombol buka file.
+                      <a
+                        href={`${import.meta.env.VITE_API_URL}/files/${competition.announcementPoster}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="announcement-link-btn"
+                      >
+                        <FileText size={18} />
+                        Lihat PDF Pengumuman
+                      </a>
+                    )}
+                    {competition.announcementLink && (
+                      <a
+                        href={
+                          competition.announcementLink.startsWith("http")
+                            ? competition.announcementLink
+                            : `https://${competition.announcementLink}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="announcement-link-btn"
+                      >
+                        <ExternalLink size={18} />
+                        Buka Link Pengumuman
+                      </a>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
 
-            <div
-              className="modal-actions"
-              style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px" }}
-            >
+            <div className="modal-actions">
               <button className="btn secondary" onClick={() => setShowViewAnnouncementModal(false)}>
                 Tutup
               </button>
@@ -856,45 +838,128 @@ export default function CompetitionDetail() {
               <span className="badge">{competition.category.toUpperCase()}</span>
               <h1>{competition.title}</h1>
 
-              <div className="meta">
-                <span>{competition.level.toUpperCase()}</span>
-                <span>{competition.deadline}</span>
-                <span>{competition.price}</span>
+              <div className="hero-facts">
+                <div>
+                  <small>Jenjang</small>
+                  <div className="level-chips">
+                    {competition.level.split(",").map((lv) => (
+                      <span key={lv.trim()}>{lv.trim().toUpperCase()}</span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <small>Batas pendaftaran</small>
+                  <b>{competition.deadline}</b>
+                </div>
+                <div>
+                  <small>
+                    Biaya per{" "}
+                    {competition.level
+                      .split(",")
+                      .every((lv) => getLevelTerms(lv).student === "mahasiswa")
+                      ? "mahasiswa"
+                      : "peserta"}
+                  </small>
+                  <b>{competition.price}</b>
+                </div>
               </div>
+
               {competition.discountInfo && (
-                <div className="info-note mb-3">{competition.discountInfo}</div>
+                <div className="info-note with-icon">
+                  <BadgePercent size={18} />
+                  <span>{competition.discountInfo}</span>
+                </div>
               )}
 
-              <div className="grid grid-cols-2">
-                {!competition.registrationStatus && competition.registrationOpen && (
-                  <button
-                    className="btn width"
-                    onClick={() => navigate(`/competition/${competition.id}/register`)}
+              {competition.registrationStatus && (
+                <div className="hero-status">
+                  <span>Status pendaftaranmu</span>
+                  <span
+                    className={`status-pill ${
+                      competition.registrationStatus === "verified"
+                        ? "approved"
+                        : competition.registrationStatus
+                    }`}
                   >
-                    Daftar Sekarang
-                  </button>
-                )}
+                    {competition.registrationStatus === "verified"
+                      ? "Terverifikasi"
+                      : competition.registrationStatus === "rejected"
+                        ? "Ditolak"
+                        : "Menunggu Verifikasi"}
+                  </span>
+                </div>
+              )}
+              {/* Alasan dari admin supaya peserta tahu apa yang harus diperbaiki */}
+              {competition.registrationStatus === "rejected" && competition.rejectionReason && (
+                <div className="reject-reason-note hero-reject">
+                  <b>Alasan ditolak:</b> {competition.rejectionReason}
+                </div>
+              )}
+
+              {!competition.registrationOpen && (
+                <div className="hero-status closed">Pendaftaran lomba ini sudah ditutup.</div>
+              )}
+
+              <div className="hero-actions">
+                {/* Belum terdaftar sama sekali (individu maupun kolektif) */}
+                {!competition.registrationStatus &&
+                  collectiveGroups.length === 0 &&
+                  competition.registrationOpen && (
+                    <button
+                      className="btn-create"
+                      onClick={() => navigate(`/competition/${competition.id}/register`)}
+                    >
+                      <UserPlus size={18} />
+                      Daftar Sekarang
+                    </button>
+                  )}
                 {/* Ditolak: cukup upload ulang bukti, tidak perlu daftar ulang */}
                 {competition.registrationStatus === "rejected" &&
                   competition.registrationOpen &&
                   competition.registrationId && (
-                    <button className="btn width" onClick={() => setShowReuploadModal(true)}>
+                    <button className="btn-create" onClick={() => setShowReuploadModal(true)}>
+                      <Upload size={18} />
                       Upload Ulang Bukti Bayar
                     </button>
                   )}
-                {/* Sudah punya pendaftaran individu, tetap bisa mendaftarkan
-                    rombongan siswa lewat pendaftaran kolektif */}
+                {/* Satu rombongan per jenjang: kalau sudah punya rombongan, kelola
+                    rombongan itu (tambah/ubah siswa) alih-alih membuat baru */}
+                {collectiveGroups.length === 1 && (
+                  <button
+                    className="cbt-btn"
+                    onClick={() => navigate(`/collective/${collectiveGroups[0].id}`)}
+                  >
+                    <Users size={16} />
+                    Kelola Pendaftaran Kolektif
+                  </button>
+                )}
+                {/* Pendaftaran tambahan setelah punya pendaftaran:
+                    - individu masih bisa kalau belum jadi peserta (belum daftar
+                      individu & belum ikut sebagai peserta di rombongannya)
+                    - kolektif hanya untuk jenjang yang belum punya rombongan
+                    Label menyesuaikan pilihan yang masih tersedia. */}
                 {user &&
-                  user.role !== "ADMIN" &&
-                  competition.registrationStatus &&
-                  competition.registrationOpen && (
+                  competition.registrationOpen &&
+                  (competition.registrationStatus || collectiveGroups.length > 0) &&
+                  (canRegisterIndividual || remainingCollectiveLevels.length > 0) && (
                     <button
-                      className="btn width"
+                      className="cbt-btn"
                       onClick={() =>
-                        navigate(`/competition/${competition.id}/register?type=collective`)
+                        navigate(
+                          `/competition/${competition.id}/register${
+                            canRegisterIndividual ? "" : "?type=collective"
+                          }`
+                        )
                       }
                     >
-                      Daftar Kolektif
+                      <UserPlus size={16} />
+                      {canRegisterIndividual && remainingCollectiveLevels.length > 0
+                        ? "Tambah Pendaftaran"
+                        : canRegisterIndividual
+                          ? "Daftar Individu"
+                          : collectiveGroups.length > 0
+                            ? "Daftar Kolektif Jenjang Lain"
+                            : "Daftar Kolektif"}
                     </button>
                   )}
 
@@ -904,20 +969,9 @@ export default function CompetitionDetail() {
                     itu punya registrasi ke kompetisi ini). Admin selalu bisa
                     lihat, dipakai buat preview pengumuman yang peserta lihat. */}
                 {(user?.role === "ADMIN" || competition.registrationStatus) && (
-                  <button className="btn width" onClick={handleOpenViewAnnouncementModal}>
+                  <button className="cbt-btn" onClick={handleOpenViewAnnouncementModal}>
+                    <Megaphone size={16} />
                     Lihat Pengumuman
-                  </button>
-                )}
-                {user?.role === "ADMIN" && (
-                  <button className="btn width" onClick={handleOpenAnnouncementModal}>
-                    Atur Pengumuman
-                  </button>
-                )}
-                {/* <button className="btn width">Juknis</button> */}
-                {/* <button className="btn width">Upload</button> */}
-                {user?.role === "ADMIN" && (
-                  <button className="btn width" onClick={() => setShowJuknisModal(true)}>
-                    Upload Juknis
                   </button>
                 )}
                 {/* Upload/Lihat Karya disembunyikan sementara — belum ada alur
@@ -936,21 +990,27 @@ export default function CompetitionDetail() {
                   ))}
                 */}
               </div>
-              <div className="mt-1">
-                {competition.registrationStatus === "verified" && (
-                  <span className="badge approved">Terverifikasi</span>
-                )}
-                {competition.registrationStatus === "rejected" && (
-                  <span className="badge rejected">Ditolak</span>
-                )}
-                {competition.registrationStatus === "pending" && (
-                  <span className="badge pending">Menunggu Verifikasi</span>
-                )}
-              </div>
+
+              {/* Aksi khusus admin dipisah dari aksi peserta */}
+              {user?.role === "ADMIN" && (
+                <div className="hero-admin">
+                  <span>Kelola lomba</span>
+                  <div>
+                    <button className="cbt-btn" onClick={handleOpenAnnouncementModal}>
+                      <Settings2 size={16} />
+                      Atur Pengumuman
+                    </button>
+                    <button className="cbt-btn" onClick={() => setShowJuknisModal(true)}>
+                      <FileUp size={16} />
+                      Upload Juknis
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {collectiveGroups.length > 0 && (
-                <div className="mt-2">
-                  <b>Pendaftaran Kolektif Saya</b>
+                <div className="hero-collective">
+                  <span className="hero-collective-title">Pendaftaran kolektif saya</span>
                   <div className="collective-list">
                     {collectiveGroups.map((g) => (
                       <a
@@ -963,10 +1023,11 @@ export default function CompetitionDetail() {
                         }}
                       >
                         <span>
-                          {g.school} • {g.level} • {g.students.length} siswa
+                          {g.school} • {g.level} • {g.students.length}{" "}
+                          {getLevelTerms(g.level).student}
                         </span>
                         <span
-                          className={`badge ${g.status === "verified" ? "approved" : g.status}`}
+                          className={`status-pill ${g.status === "verified" ? "approved" : g.status}`}
                         >
                           {g.status === "verified"
                             ? "Terverifikasi"
@@ -1001,8 +1062,9 @@ export default function CompetitionDetail() {
                 <LoadingButton
                   onClick={handleDownloadJuknis}
                   loading={downloadJuknisLoading}
-                  className="btn width"
+                  className="cbt-btn juknis-btn"
                 >
+                  <FileDown size={16} />
                   Download Juknis
                 </LoadingButton>
               )}
@@ -1010,11 +1072,18 @@ export default function CompetitionDetail() {
 
             <div className="detail-card">
               <h3>Persyaratan</h3>
-              <ul>
-                {competition.requirements.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
+              {competition.requirements.length > 0 ? (
+                <ul className="check-list">
+                  {competition.requirements.map((r, i) => (
+                    <li key={i}>
+                      <CheckCircle2 size={18} />
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted-text">Tidak ada persyaratan khusus.</p>
+              )}
             </div>
 
             {competition.examSchedule.length > 0 && (
@@ -1072,7 +1141,7 @@ export default function CompetitionDetail() {
           </div>
 
           {/* TIMELINE */}
-          <div className="timeline">
+          <div className="detail-card timeline">
             <h3>Timeline</h3>
 
             <div className="timeline-steps">

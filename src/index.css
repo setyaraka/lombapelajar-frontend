@@ -727,7 +727,7 @@ body {
 }
 
 .btn-add:hover {
-  background: #f0f9ff;
+  background: rgba(31, 167, 157, 0.06);
   border-color: var(--color-primary);
 }
 
@@ -1349,6 +1349,8 @@ th {
 }
 
 .layout-page .container {
+  flex: 1;
+  width: 100%;
   max-width: 900px;
   margin: 40px auto;
   padding: 0 20px;
@@ -1374,12 +1376,6 @@ th {
 
 .deadline b {
   font-size: 16px;
-}
-
-.register-status {
-  margin-top: 20px;
-  font-weight: 600;
-  color: var(--primary);
 }
 
 .member-row {
@@ -1593,24 +1589,6 @@ th {
   margin-top: 10px;
 }
 
-.bank-box {
-  background: #f9f7ff;
-  border: 1px dashed #D9D4FF;
-  padding: 15px;
-  border-radius: 12px;
-  margin-top: 10px;
-  line-height: 1.7;
-}
-
-.upload {
-  border: 2px dashed #D9D4FF;
-  border-radius: 14px;
-  padding: 30px;
-  text-align: center;
-  margin-top: 10px;
-  background: #fbfaff;
-}
-
 /* =================== MARGIN =================== */
 .mt-1 {
   margin-top: 10px;
@@ -1650,41 +1628,6 @@ th {
 
 .mb-5 {
   margin-bottom: 50px;
-}
-
-/* ================== LOADING =================== */
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.loading.full {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100vh;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(6px);
-  z-index: 999;
-}
-
-/* SPINNER */
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  border-top: 4px solid var(--primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-.loading-text {
-  font-size: 14px;
-  color: #555;
 }
 
 /* ANIMATION */
@@ -2300,11 +2243,12 @@ textarea {
   resize: vertical;
 }
 
+/* Input di modal berlatar putih - abu-abu terkesan seperti input disabled */
 .modal input,
 .modal select,
 .modal textarea {
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: #fff;
+  border: 1px solid #e2e8f0;
 }
 
 .modal input:focus,
@@ -2340,49 +2284,6 @@ input[type="file"] {
 
 
 
-/* ===== ROWS PER PAGE ===== */
-.rows-per-page {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  margin-left: auto;
-  gap: 10px;
-}
-
-/* dropdown */
-.rows-per-page select {
-  appearance: none;
-
-  padding: 8px 28px 8px 12px;
-  border-radius: 14px;
-
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
-
-  font-weight: 500;
-  color: #111827;
-
-  cursor: pointer;
-
-  transition: .2s;
-}
-
-/* hover */
-.rows-per-page select:hover {
-  border-color: #cbd5f5;
-}
-
-/* focus */
-.rows-per-page select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
-}
-
-.label {
-  font-size: 14px;
-  color: #6b7280;
-}
 
 /* ===== PAGINATION =====
    Class name sengaja bukan "nav" — nama itu sudah dipakai untuk navbar utama
@@ -2741,9 +2642,20 @@ input[type="file"] {
   border-bottom: none !important;
 }
 
-.react-datepicker__current-month,
-.react-datepicker__day-name {
+.react-datepicker__current-month {
   color: white !important;
+}
+
+/* Sejak react-datepicker v9, baris nama hari (Min, Sen, ...) berada di luar
+   header bergradasi - kalau tetap putih jadi tidak terlihat di latar putih. */
+.react-datepicker__day-names {
+  margin-top: 6px;
+}
+
+.react-datepicker__day-name {
+  color: var(--text-soft) !important;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .react-datepicker__day--selected,
@@ -2998,28 +2910,6 @@ input[type="file"] {
   margin-top: 6px;
 }
 
-.student-row {
-  display: grid;
-  grid-template-columns: 28px 1fr 170px 36px;
-  gap: 8px;
-  align-items: center;
-}
-
-.student-no {
-  font-size: 13px;
-  color: var(--text-soft);
-  text-align: right;
-}
-
-.student-row .btn-icon:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.student-list .btn-add {
-  align-self: flex-start;
-}
-
 .info-note {
   margin-top: 10px;
   padding: 10px 12px;
@@ -3048,23 +2938,12 @@ input[type="file"] {
   color: var(--color-success);
 }
 
-.success-box p {
-  margin: 8px 0;
-  line-height: 1.6;
-}
-
-.success-actions,
 .row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.success-actions {
-  margin-top: 12px;
-}
-
-.success-actions .btn,
 .row-actions .btn {
   width: auto;
   padding: 8px 14px;
@@ -3239,7 +3118,7 @@ a.btn {
   padding: 28px 16px;
   border: 2px dashed #cbd5e1;
   border-radius: 14px;
-  background: #f8fafc;
+  background: #fff;
   color: var(--text-soft);
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s, color 0.2s;
@@ -3397,8 +3276,8 @@ a.btn {
 
 .competition-modal .input-affix {
   height: 44px;
-  background: #f9fafb;
-  border-color: #e5e7eb;
+  background: #fff;
+  border-color: #e2e8f0;
 }
 
 .competition-modal .input-affix {
@@ -3720,7 +3599,7 @@ a.btn {
   height: 44px;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  background: #f9fafb;
+  background: #fff;
   overflow: hidden;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -4109,22 +3988,6 @@ a.btn {
   color: var(--primary);
 }
 
-.table-state.loading {
-  flex-direction: row;
-  justify-content: center;
-  gap: 10px;
-}
-
-.table-state .spin {
-  animation: table-state-spin 0.8s linear infinite;
-}
-
-@keyframes table-state-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Di mobile tabel .card berubah jadi kartu per baris; baris kosong/loading
    tidak perlu jadi kartu dan tidak punya label kolom. */
 @media (max-width: 768px) {
@@ -4215,4 +4078,3050 @@ a.btn {
 .btn-create:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* ===== DASHBOARD CBT: Statistik Peserta per Ujian ===== */
+.cbt-exam-stats {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.cbt-exam-stats-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.cbt-exam-stats-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.cbt-exam-stats-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.cbt-exam-stats-toolbar .search-field,
+.cbt-exam-stats-toolbar .date-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cbt-exam-stats-toolbar .search-field {
+  flex: 2 1 260px;
+}
+
+.cbt-exam-stats-toolbar .date-field {
+  flex: 1 1 200px;
+}
+
+.cbt-exam-stats-toolbar .search-field > svg,
+.cbt-exam-stats-toolbar .date-field > svg {
+  position: absolute;
+  left: 14px;
+  z-index: 1;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.cbt-exam-stats-toolbar .date-field .react-datepicker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.cbt-exam-stats-toolbar input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  backdrop-filter: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.cbt-exam-stats-toolbar .date-field input {
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.cbt-exam-stats-toolbar input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.2);
+}
+
+/* Tombol "x" bawaan react-datepicker (isClearable) */
+.cbt-exam-stats-toolbar .react-datepicker__close-icon {
+  padding-right: 12px;
+}
+
+.cbt-exam-stats-toolbar .react-datepicker__close-icon::after {
+  background: #cbd5e1;
+  font-size: 13px;
+}
+
+.cbt-exam-stats-toolbar .reset-btn {
+  height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cbt-exam-stats-toolbar .reset-btn:hover {
+  background: #f1f5f9;
+  color: var(--text-main);
+}
+
+.cbt-exam-stats-table {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cbt-exam-stats-table table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.cbt-exam-stats-table th {
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.cbt-exam-stats-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  color: var(--text-main);
+}
+
+.cbt-exam-stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cbt-exam-stats-table tbody tr:not(.table-state-row):hover td {
+  background: #f8fafc;
+}
+
+.cbt-exam-stats-table .num {
+  width: 120px;
+  text-align: right;
+}
+
+.cbt-exam-stats-table td.competition {
+  font-weight: 600;
+}
+
+.cbt-exam-stats-table .schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.cbt-exam-stats-table .schedule .until {
+  color: var(--text-soft);
+}
+
+.cbt-exam-stats-table .count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(46, 196, 182, 0.12);
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.cbt-exam-stats .table-footer {
+  padding: 16px 0 0;
+}
+
+@media (max-width: 640px) {
+  .cbt-exam-stats {
+    padding: 16px;
+  }
+
+  .cbt-exam-stats-table {
+    border: none;
+    border-radius: 0;
+  }
+
+  .cbt-exam-stats-table thead {
+    display: none;
+  }
+
+  .cbt-exam-stats-table tbody tr:not(.table-state-row) {
+    display: block;
+    margin-bottom: 12px;
+    padding: 4px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .cbt-exam-stats-table tbody tr:not(.table-state-row) td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    width: auto;
+    padding: 10px 0;
+    text-align: right;
+    border-top: none;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .cbt-exam-stats-table tbody tr:not(.table-state-row) td:last-child {
+    border-bottom: none;
+  }
+
+  .cbt-exam-stats-table tbody tr:not(.table-state-row) td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-soft);
+    text-align: left;
+  }
+
+  .cbt-exam-stats-table .schedule {
+    align-items: flex-end;
+    white-space: normal;
+  }
+
+  .cbt-exam-stats-table .table-state-row td {
+    display: block;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+}
+
+/* ===== MODAL HALAMAN DETAIL LOMBA (Upload Karya/Juknis, Pengumuman) ===== */
+.detail-modal {
+  max-width: 560px;
+}
+
+.detail-modal .competition-modal-header {
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+}
+
+.detail-modal .modal-body {
+  gap: 18px;
+}
+
+.detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-icon > svg {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.detail-modal .input-with-icon input {
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  backdrop-filter: none;
+  font-size: 14px;
+}
+
+.detail-modal .form-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+/* Kartu file terpilih (components/FileUploadField) */
+.file-upload-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.file-upload-card .file-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary);
+}
+
+.file-upload-card .file-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-upload-card .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.file-upload-card a.name:hover {
+  color: var(--primary-dark);
+  text-decoration: underline;
+}
+
+.file-upload-card .size {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.file-upload-card .file-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.file-upload-card .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* Keadaan kosong umum (di luar tabel) */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.empty-state b {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.empty-state .icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary);
+}
+
+/* Lihat pengumuman */
+.announcement-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.announcement-poster {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.announcement-poster img {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+.announcement-links {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.announcement-links:empty {
+  display: none;
+}
+
+.announcement-link-btn {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: var(--gradient-main);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(46, 196, 182, 0.25);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.announcement-link-btn:hover {
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(46, 196, 182, 0.35);
+  transform: translateY(-1px);
+}
+
+/* ===== STEPPER PENDAFTARAN (components/Stepper) ===== */
+.reg-stepper {
+  list-style: none;
+  margin: 24px 0;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.reg-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Garis penghubung antar langkah */
+.reg-step + .reg-step::before {
+  content: "";
+  width: 64px;
+  height: 2px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+
+.reg-step.active + .reg-step::before,
+.reg-step.done + .reg-step::before {
+  background: var(--primary);
+}
+
+.reg-step-circle {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  border: 2px solid #e2e8f0;
+  background: #fff;
+  color: #94a3b8;
+}
+
+/* Langkah selesai & aktif sama-sama lingkaran penuh berwarna utama (selesai
+   berisi centang, aktif berisi nomor + cincin tipis penanda posisi sekarang),
+   supaya bobot visualnya seragam. */
+.reg-step.active .reg-step-circle,
+.reg-step.done .reg-step-circle {
+  border-color: transparent;
+  background: var(--gradient-main);
+  /* Default-nya gradien dihitung dari area padding lalu diulang ke area
+     border (transparan), sehingga muncul "kotak" di dalam lingkaran.
+     border-box membuat satu gradien utuh menutupi seluruh lingkaran. */
+  background-origin: border-box;
+  color: #fff;
+}
+
+.reg-step.active .reg-step-circle {
+  box-shadow: 0 0 0 4px rgba(46, 196, 182, 0.2);
+}
+
+.reg-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.reg-step-text b {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.reg-step-text small {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.reg-step.upcoming .reg-step-text b {
+  color: #94a3b8;
+}
+
+/* ===== FORM DATA PESERTA (components/ParticipantForm) ===== */
+.register-active .reg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.register-active .reg-field > label,
+.register-active .reg-field-head label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* Hanya input/select langsung di dalam field - jangan sampai mengenai
+   dropdown bulan/tahun milik kalender (react-datepicker) di daftar siswa. */
+.register-active .reg-field > input,
+.register-active .reg-field > select {
+  height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #fff;
+  backdrop-filter: none;
+  font-size: 15px;
+}
+
+.register-active .reg-field > input:focus,
+.register-active .reg-field > select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.2);
+}
+
+.register-active .reg-field > input.input-error,
+.register-active .reg-field > select.input-error {
+  border-color: #e5484d;
+  background: #fff5f5;
+}
+
+.register-active .reg-field .form-hint,
+.register-active .reg-field .field-error {
+  margin: 0;
+}
+
+.reg-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.reg-type-toggle button {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.reg-type-toggle button:hover:not(.active) {
+  border-color: #94a3b8;
+}
+
+.reg-type-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: var(--text-soft);
+  transition: background 0.2s, color 0.2s;
+}
+
+.reg-type-toggle button.active .reg-type-icon {
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+}
+
+.reg-type-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reg-type-text b {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+/* Indikator radio di pojok kanan kartu */
+.reg-type-check {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.reg-type-toggle button.active .reg-type-check {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Daftar siswa (components/StudentListInput) */
+.student-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 170px 40px;
+  gap: 8px;
+  align-items: center;
+}
+
+.student-no {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  border-radius: 50%;
+  background: #f1f5f9;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.student-row .react-datepicker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.student-row input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  backdrop-filter: none;
+  font-size: 14px;
+}
+
+.student-row .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.student-add {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.student-add:hover {
+  border-color: var(--primary);
+  background: #f0fdfa;
+}
+
+.info-note.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.info-note.with-icon svg {
+  flex-shrink: 0;
+}
+
+.form-hint.with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.form-hint.with-icon svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.btn.reg-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .reg-stepper {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .reg-step + .reg-step::before {
+    width: 24px;
+  }
+
+  .reg-step-text small {
+    display: none;
+  }
+
+  .reg-step-circle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .reg-type-toggle {
+    grid-template-columns: 1fr;
+  }
+
+  /* Nomor + nama di baris 1, tanggal lahir + hapus di baris 2 */
+  .student-row {
+    grid-template-columns: 32px minmax(0, 1fr) 40px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+
+  .student-row > input[type="text"] {
+    grid-column: 2 / 4;
+  }
+
+  .student-row .react-datepicker-wrapper {
+    grid-column: 2;
+  }
+}
+
+/* Halaman daftar lomba: kosong */
+.competitions-empty {
+  margin: 24px auto;
+  padding: 40px 16px;
+  max-width: 480px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.competitions-empty .btn-create {
+  margin-top: 10px;
+}
+
+/* ===== ADMIN CBT: navigasi tab & elemen umum ===== */
+.cbt-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  scrollbar-width: thin;
+}
+
+/* Tab dibagi rata mengisi lebar kotak (tidak menyisakan ruang kosong di
+   kanan); di layar sempit tetap bisa digeser horizontal karena tidak menyusut. */
+.cbt-tabs button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cbt-tabs button:hover:not(.active) {
+  background: #f1f5f9;
+  color: var(--text-main);
+}
+
+.cbt-tabs button.active {
+  background: var(--gradient-main);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(46, 196, 182, 0.3);
+}
+
+/* Input global punya background transparan + backdrop-filter, yang membuat
+   input jadi stacking context dan menutupi ikon kaca pembesar yang diposisikan
+   absolute di sebelahnya (ikon jadi "kotak blur"). Di halaman CBT input
+   dibuat putih solid tanpa blur. */
+.admin-cbt-page input:not([type="checkbox"]):not([type="radio"]),
+.admin-cbt-page select,
+.admin-cbt-page textarea {
+  background-color: #fff;
+  backdrop-filter: none;
+}
+
+.admin-cbt-page input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-cbt-page select:focus,
+.admin-cbt-page textarea:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.2);
+}
+
+/* Header tabel seragam dengan tabel admin lain */
+.admin-cbt-page table th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.admin-cbt-page table tbody tr:not(.table-state-row):hover td {
+  background: #f8fafc;
+}
+
+.cbt-exam-picker .searchable-dropdown-trigger {
+  min-width: 260px;
+  height: 42px;
+  border-radius: 10px;
+  border-color: #e2e8f0;
+  font-weight: 500;
+}
+
+.btn-create.is-muted {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.btn-create:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Tombol aksi sekunder (Hitung Ranking, Export) */
+.cbt-btn {
+  height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cbt-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.cbt-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cbt-btn svg {
+  color: var(--primary-dark);
+}
+
+.empty-state.cbt-empty {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 48px 16px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  .cbt-exam-picker,
+  .cbt-exam-picker .searchable-dropdown-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Jenjang tetap (lomba hanya satu jenjang) */
+.level-fixed {
+  min-height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--primary-dark);
+}
+
+.level-fixed b {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(46, 196, 182, 0.12);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.level-fixed span {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+/* ===== PENDAFTARAN TERKIRIM (RegisterCompetition step 3) ===== */
+.register-success {
+  margin-top: 24px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.register-success-icon {
+  width: 72px;
+  height: 72px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary);
+  box-shadow: 0 0 0 8px rgba(46, 196, 182, 0.06);
+}
+
+.register-success h2 {
+  margin: 20px 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.register-success .lead {
+  max-width: 480px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.register-success .lead b {
+  color: var(--text-main);
+}
+
+/* Langkah berikutnya */
+.register-next {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 28px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  text-align: left;
+}
+
+.register-next-title {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.register-next ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.register-next li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 20px;
+}
+
+.register-next li:last-child {
+  padding-bottom: 0;
+}
+
+/* garis vertikal antar titik */
+.register-next li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 13px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.register-next .dot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.register-next li.current .dot {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  box-shadow: 0 0 0 4px rgba(46, 196, 182, 0.15);
+}
+
+.register-next li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.register-next b {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.register-next li:not(.current) b {
+  color: var(--text-soft);
+}
+
+.register-next span {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.register-success-actions {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.register-success-actions .cbt-btn {
+  height: 48px;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.btn-wa {
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: #22c55e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
+  transition: background 0.15s, transform 0.15s;
+}
+
+.btn-wa:hover {
+  background: #16a34a;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .register-success {
+    padding: 32px 20px;
+  }
+}
+
+/* Kalender di dalam form (.form-control): aturan global
+   ".form-control select { width: 100%; padding; margin-top }" ikut mengenai
+   dropdown bulan/tahun react-datepicker sehingga melebar dan bertumpuk.
+   Kembalikan ke ukuran ringkas. */
+.form-control .react-datepicker__header select {
+  width: auto;
+  height: auto;
+  margin: 4px;
+  padding: 5px 26px 5px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* Tanggal hari ini (belum dipilih) cukup ditandai tipis */
+.react-datepicker__day--keyboard-selected:not(.react-datepicker__day--selected),
+.react-datepicker__day--today:not(.react-datepicker__day--selected) {
+  background-color: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+/* ===== FORM PEMBAYARAN (components/PaymentForm) ===== */
+.payment-total {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(46, 196, 182, 0.1), rgba(59, 130, 246, 0.1));
+  border: 1px solid rgba(46, 196, 182, 0.25);
+}
+
+.payment-total-label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.payment-total-amount {
+  display: block;
+  margin-top: 2px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.payment-total .price-summary {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.12);
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.payment-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.payment-method {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.payment-method-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+}
+
+.payment-method-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.payment-method-body small {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.payment-method-body > span {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-row b {
+  font-size: 18px;
+  letter-spacing: 0.03em;
+  color: var(--text-main);
+}
+
+.copy-btn {
+  height: 26px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: #f0fdfa;
+  border-color: var(--primary);
+}
+
+.qris-img {
+  display: block;
+  width: 140px;
+  margin-top: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+
+.payment-actions {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+
+.payment-actions .cbt-btn {
+  height: 48px;
+  padding: 0 18px;
+}
+
+.payment-actions .btn.reg-submit {
+  margin-top: 0;
+}
+
+
+/* ===== DROPDOWN (components/SearchableDropdown) - panel & varian ===== */
+.searchable-dropdown-trigger.placeholder .text {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.searchable-dropdown-trigger.invalid {
+  border-color: #e5484d !important;
+  background: #fff5f5;
+}
+
+.sd-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: 220px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  animation: sd-in 0.12s ease-out;
+}
+
+.sd-panel.top {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+@keyframes sd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sd-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sd-search svg {
+  position: absolute;
+  left: 10px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.sd-panel .sd-search input {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px 0 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  backdrop-filter: none;
+  font-size: 13px;
+}
+
+.sd-panel .sd-search input:focus {
+  background: #fff;
+}
+
+.sd-list {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sd-option {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-option:hover,
+.sd-option:focus-visible {
+  outline: none;
+  background: #f1f5f9;
+}
+
+.sd-option.selected {
+  background: rgba(46, 196, 182, 0.12);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.sd-option svg {
+  flex-shrink: 0;
+}
+
+.sd-empty {
+  padding: 10px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+/* Tinggi trigger mengikuti input di konteks masing-masing */
+.register-active .reg-field .searchable-dropdown-trigger {
+  height: 48px;
+  padding: 0 14px;
+  border-color: #e2e8f0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.competition-modal .searchable-dropdown-trigger {
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border-color: #e2e8f0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-cbt-page form .searchable-dropdown-trigger {
+  height: 42px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+/* Varian ringkas (Baris per halaman) */
+.searchable-dropdown.compact .searchable-dropdown-trigger {
+  min-width: 76px;
+  height: 36px;
+  padding: 0 10px;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.searchable-dropdown.compact .sd-panel {
+  min-width: 100%;
+}
+
+.rows-per-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.rows-per-page .label {
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--text-soft);
+}
+
+/* ===== HALAMAN DAFTAR LOMBA ===== */
+.competitions-page .container {
+  margin-top: 24px;
+}
+
+.competition-hero {
+  padding: 32px 20px 24px;
+}
+
+.competition-hero h1 {
+  margin: 0 0 8px;
+}
+
+.competition-hero p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.competition-title {
+  margin: 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.competition-title .title {
+  margin: 0;
+}
+
+.competitions-empty {
+  max-width: none;
+  margin: 0;
+}
+
+.label {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* Kartu transfer bank: info bank di kiri, nomor rekening + Salin di kanan */
+.payment-method.bank {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.payment-method .bank-name {
+  font-size: 16px;
+  color: var(--text-main);
+}
+
+.account-box {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.account-box small {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+@media (max-width: 640px) {
+  .account-box {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 10px;
+    border-top: 1px dashed #e2e8f0;
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* ===== LOADING BUTTON (components/LoadingButton) ===== */
+.lb-btn {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2EC4B6, #3B82F6);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lb-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(46, 196, 182, 0.35);
+}
+
+.lb-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Saat loading tombol tetap berwarna penuh (bukan pudar seperti disabled),
+   label disembunyikan tanpa mengubah ukuran, spinner di tengah. */
+.lb-btn.loading {
+  opacity: 1;
+  cursor: progress;
+}
+
+.lb-btn.loading .lb-content {
+  visibility: hidden;
+}
+
+.lb-spinner-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.9;
+  animation: lb-spin 0.7s linear infinite;
+}
+
+@keyframes lb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== SKELETON LOADING (components/Skeleton) ===== */
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, #e9eef5 25%, #f4f7fb 50%, #e9eef5 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.skeleton-card .skeleton-poster {
+  aspect-ratio: 4 / 3;
+  margin: 14px 14px 0;
+  width: auto !important;
+}
+
+.skeleton-card .content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skeleton-hero {
+  min-height: 140px;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.skeleton-section {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== HALAMAN PENDAFTARAN KOLEKTIF ===== */
+.layout-page.collective-page .container {
+  max-width: 1100px;
+}
+
+/* Link kembali di atas halaman */
+.back-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 8px;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.back-link:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text-main);
+}
+
+/* Skeleton: varian & tata letak tambahan */
+.skeleton.on-dark {
+  display: inline-block;
+  background: linear-gradient(90deg, rgba(255,255,255,0.25) 25%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0.25) 75%);
+  background-size: 200% 100%;
+}
+
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.table-skeleton {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.table-skeleton-row {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.table-skeleton-row:last-child {
+  border-bottom: none;
+}
+
+.table-skeleton-row.head {
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-bottom-color: #e2e8f0;
+}
+
+.table-skeleton-tr td {
+  padding-top: 16px !important;
+  padding-bottom: 16px !important;
+}
+
+.table-skeleton-tr:hover td {
+  background: transparent !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cbt-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cbt-stat-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.payment-skeleton {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.proof-skeleton {
+  width: 100%;
+}
+
+.exam-skeleton-layout {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+}
+
+.exam-skeleton-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .exam-skeleton-layout,
+  .cbt-stat-skeleton {
+    grid-template-columns: 1fr;
+  }
+
+  /* Di mobile tabel .card jadi kartu per baris - skeleton cukup satu kolom */
+  .card tr.table-skeleton-tr td:not(:first-child) {
+    display: none;
+  }
+
+  .card tr.table-skeleton-tr td::before {
+    content: none;
+  }
+
+  .card tr.table-skeleton-tr td {
+    padding-left: 12px !important;
+    justify-content: flex-start;
+  }
+}
+
+/* ===== MODAL DETAIL KOLEKTIF (admin) ===== */
+.collective-modal .competition-modal-header {
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+}
+
+.collective-modal .modal-body {
+  gap: 24px;
+}
+
+.collective-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.collective-summary > div {
+  min-width: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.collective-summary small {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.collective-summary b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.collective-summary span {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.collective-section h3 {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.collective-section h3 .count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.collective-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.collective-section-head h3 {
+  margin: 0;
+}
+
+.collective-section-head .cbt-btn {
+  width: auto;
+  height: 36px;
+  font-size: 13px;
+}
+
+.collective-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.collective-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.collective-table th {
+  padding: 11px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.collective-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  color: var(--text-main);
+}
+
+.collective-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.collective-table .sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.collective-table .no {
+  width: 56px;
+  color: var(--text-soft);
+}
+
+.collective-table .actions {
+  text-align: right;
+}
+
+.proof-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.proof-link:hover {
+  text-decoration: underline;
+}
+
+.status-pill {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-pill.pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.status-pill.approved {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.status-pill.rejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.collective-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.lb-btn.act-btn {
+  width: auto;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.lb-btn.act-btn .lb-content {
+  gap: 6px;
+}
+
+.lb-btn.act-btn.approve {
+  background: #16a34a;
+}
+
+.lb-btn.act-btn.approve:hover:not(:disabled) {
+  background: #15803d;
+  box-shadow: none;
+}
+
+.lb-btn.act-btn.reject {
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.lb-btn.act-btn.reject:hover:not(:disabled) {
+  background: #fef2f2;
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .collective-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .collective-table thead {
+    display: none;
+  }
+
+  .collective-table-wrap {
+    border: none;
+  }
+
+  .collective-table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 4px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  /* Label kolom di kiri, isi (bisa lebih dari satu baris) di kanan */
+  .collective-table tbody td {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    column-gap: 12px;
+    align-items: start;
+    padding: 10px 0;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .collective-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .collective-table tbody td::before {
+    content: attr(data-label);
+    grid-row: 1 / span 3;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .collective-table tbody td > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .collective-table .actions {
+    text-align: left;
+  }
+
+  .collective-table .no {
+    width: auto;
+  }
+}
+
+/* ===== HALAMAN DETAIL LOMBA ===== */
+.hero-facts {
+  margin: 18px 0 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hero-facts > div {
+  min-width: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.hero-facts small {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.hero-facts b {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.level-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.level-chips span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(46, 196, 182, 0.12);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.competition-detail-page .info-note.with-icon {
+  margin: 0 0 16px;
+}
+
+.hero-status {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.hero-status.closed {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: var(--text-main);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-actions .btn-create,
+.hero-actions .cbt-btn {
+  height: 44px;
+}
+
+.hero-admin {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-admin > span,
+.hero-collective-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.hero-admin > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hero-admin .cbt-btn {
+  height: 38px;
+  font-size: 13px;
+}
+
+.hero-collective {
+  margin-top: 20px;
+}
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.check-list svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.muted-text {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.lb-btn.cbt-btn.juknis-btn {
+  width: auto;
+  margin-top: 16px;
+  background: #fff;
+  color: var(--text-main);
+  border: 1px solid #e2e8f0;
+  height: 40px;
+  box-shadow: none;
+}
+
+.competition-detail-page .detail-card h3 {
+  margin: 0 0 14px;
+}
+
+.competition-detail-page .detail-card.timeline {
+  margin-bottom: 40px;
+}
+
+.competition-detail-page .timeline .timeline-steps {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .hero-facts {
+    grid-template-columns: 1fr;
+  }
+
+  /* Hero di mobile rata tengah (gaya lama); kotak info tetap rata kiri */
+  .hero-facts > div {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .hero-status {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .competition-detail-page .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* Catatan peringatan ringan (mis. siswa tambahan tanpa diskon) */
+.warn-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #92400e;
+}
+
+.warn-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ===== Tombol & status pembayaran seragam (individu & kolektif) ===== */
+.lb-btn.act-btn.view {
+  background: #fff;
+  color: var(--primary-dark, #0369a1);
+  border: 1px solid rgba(31, 167, 157, 0.35);
+  white-space: nowrap;
+}
+
+.lb-btn.act-btn.view:hover:not(:disabled) {
+  background: rgba(31, 167, 157, 0.06);
+  box-shadow: none;
+}
+
+.link-btn {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-dark, #0369a1);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Modal bukti bisa dibuka di atas modal detail kolektif */
+.proof-modal {
+  z-index: 1100;
+}
+
+.proof-header .icon-btn {
+  flex-shrink: 0;
+}
+
+.proof-actions .lb-btn.act-btn {
+  flex: 1;
+  height: 40px;
+}
+
+.proof-field .status-pill {
+  display: inline-flex;
+  margin-top: 4px;
+}
+
+/* Nominal yang harus dicocokkan admin dengan bukti transfer */
+.proof-amount {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(46, 196, 182, 0.08);
+  border: 1px solid rgba(46, 196, 182, 0.3);
+}
+
+.proof-amount span {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.proof-amount b {
+  display: block;
+  font-size: 22px;
+  color: var(--primary-dark);
+}
+
+.proof-amount small {
+  display: block;
+  font-size: 12px;
+  color: #374151;
+}
+
+.proof-amount p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.proof-info {
+  overflow-y: auto;
+}
+
+/* ===== Pendaftar ikut sebagai peserta (kolektif) ===== */
+.self-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.self-toggle.active {
+  border-color: rgba(46, 196, 182, 0.6);
+  background: rgba(46, 196, 182, 0.06);
+}
+
+.self-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.self-toggle-box {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.self-toggle.active .self-toggle-box {
+  border-color: transparent;
+  background: linear-gradient(135deg, #2ec4b6, #3b82f6);
+}
+
+.self-toggle input:focus-visible + .self-toggle-box {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.self-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.self-toggle-text b {
+  font-size: 14px;
+}
+
+.self-toggle-text span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.student-row.self-row {
+  margin-bottom: 10px;
+}
+
+.self-row-name,
+.self-row-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed rgba(46, 196, 182, 0.5);
+  border-radius: 12px;
+  background: rgba(46, 196, 182, 0.05);
+  font-size: 15px;
+  color: #374151;
+}
+
+.self-row-name {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.self-row-spacer {
+  width: 40px;
+}
+
+.self-tag {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(46, 196, 182, 0.14);
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.self-row-name .self-tag {
+  margin-left: 0;
+}
+
+@media (max-width: 768px) {
+  .self-row .self-row-name {
+    grid-column: 2 / 4;
+  }
+
+  .self-row .self-row-date {
+    grid-column: 2;
+  }
+}
+
+.register-active .reg-field > label.self-toggle {
+  position: relative;
+  display: flex;
+  margin: 10px 0 12px;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.register-active .self-toggle-text b {
+  color: var(--text-main);
+}
+
+/* ===== Kalender (react-datepicker): tampilan bersih & seragam =====
+   Selector diawali "body" supaya menang dari CSS bawaan react-datepicker
+   yang di-import setelah index.css (spesifisitas sama -> urutan menentukan).
+   Header putih (judul bulan gelap + tombol panah), nama hari tipis, tanggal
+   di luar bulan dipudarkan, terpilih pakai gradient utama, hari ini cukup
+   ditandai garis. Berlaku untuk semua kalender (deadline, timeline, tanggal
+   lahir, filter statistik). */
+body .react-datepicker {
+  padding: 10px 10px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+body .react-datepicker__triangle {
+  display: none;
+}
+
+body .react-datepicker__header {
+  padding: 2px 0 0;
+  background: transparent !important;
+  border-bottom: none !important;
+}
+
+body .react-datepicker__current-month {
+  color: var(--text-main) !important;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+body .react-datepicker__navigation {
+  top: 12px !important;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+body .react-datepicker__navigation--previous {
+  left: 12px;
+}
+
+body .react-datepicker__navigation--next {
+  right: 12px;
+}
+
+body .react-datepicker__navigation:hover {
+  background: #f1f5f9 !important;
+  opacity: 1;
+}
+
+body .react-datepicker__navigation-icon {
+  top: 0;
+}
+
+body .react-datepicker__navigation-icon::before {
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  border-color: var(--text-soft) !important;
+}
+
+body .react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
+  border-color: var(--text-main) !important;
+}
+
+body .react-datepicker__day-names {
+  margin: 4px 0 2px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+body .react-datepicker__day-name,
+body .react-datepicker__day {
+  width: 2.25rem;
+  line-height: 2.25rem;
+  margin: 2px;
+}
+
+body .react-datepicker__day-name {
+  line-height: 1.8rem;
+  color: #94a3b8 !important;
+  font-size: 12px;
+}
+
+body .react-datepicker__day {
+  border-radius: 10px;
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+body .react-datepicker__day:hover {
+  border-radius: 10px;
+  background-color: #f1f5f9;
+}
+
+/* Tanggal bulan lain masih bisa dipilih: cukup lebih redup */
+body .react-datepicker__day--outside-month {
+  color: #94a3b8;
+}
+
+/* Tidak bisa dipilih (mis. sebelum hari ini): paling pudar */
+body .react-datepicker__day--disabled,
+body .react-datepicker__day--disabled:hover {
+  color: #d5dbe3;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* Hari ini (belum dipilih): cukup cincin tipis */
+body .react-datepicker__day--today:not(.react-datepicker__day--selected):not(.react-datepicker__day--in-range),
+body .react-datepicker__day--keyboard-selected:not(.react-datepicker__day--selected):not(.react-datepicker__day--in-range) {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+body .react-datepicker__day--selected,
+body .react-datepicker__day--range-start,
+body .react-datepicker__day--range-end,
+body .react-datepicker__day--selecting-range-start {
+  background: var(--gradient-main) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+/* Tanggal di antara awal-akhir rentang (timeline) dibuat lebih lembut */
+body .react-datepicker__day--in-range:not(.react-datepicker__day--range-start):not(.react-datepicker__day--range-end),
+body .react-datepicker__day--in-selecting-range:not(.react-datepicker__day--selecting-range-start) {
+  background: rgba(46, 196, 182, 0.14) !important;
+  color: var(--primary-dark) !important;
+}
+
+/* Dropdown bulan/tahun (tanggal lahir) di header putih */
+body .react-datepicker__header .react-datepicker__month-select,
+body .react-datepicker__header .react-datepicker__year-select {
+  border-color: #e2e8f0;
+}
+
+/* CSS bawaan react-datepicker (z-index: 1) di-import setelah index.css di
+   komponen, jadi aturan z-index di atas kalah urutan. Kalender harus selalu
+   di atas modal & field lain (mis. dropdown jenis diskon). */
+body .react-datepicker-popper {
+  z-index: 2000 !important;
+}
+
+/* Dropdown bulan & tahun berdampingan di tengah (tidak terpisah jauh) */
+body .react-datepicker__header__dropdown {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+body .react-datepicker__header__dropdown > div {
+  margin: 0;
+}
+
+/* ===== Kartu lomba: jenjang, tanggal, dan tombol selalu di posisi sama ===== */
+.competitions-page .competition-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.competitions-page .competition-card-content .competition-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  /* Judul panjang maksimal 2 baris supaya tinggi kartu tetap rata */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.competition-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.competition-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.competition-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.competition-deadline svg {
+  flex-shrink: 0;
+  color: var(--primary-dark);
+}
+
+.competition-deadline.closed svg {
+  color: #94a3b8;
+}
+
+/* Tombol menempel di bawah kartu, sejajar antar kartu */
+.competitions-page .competition-card-content .competitions-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  gap: 10px;
+}
+
+.competitions-page .competition-card-content .competitions-footer .btn-create {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Kolom hero boleh menyempit (default grid item min-width: auto ikut lebar
+   konten terpanjang, mis. teks sekolah yang tidak dibungkus) supaya tidak
+   melebar keluar layar di HP */
+.competition-detail-page .event-left,
+.competition-detail-page .event-right {
+  min-width: 0;
+}
+
+/* ===== Form alasan penolakan bukti bayar ===== */
+.reject-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  animation: fadeIn 0.15s ease;
+}
+
+.reject-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25);
+  animation: scaleIn 0.18s ease;
+}
+
+.reject-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.reject-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.reject-head h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text-main);
+}
+
+.reject-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.reject-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.reject-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.reject-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.reject-presets button {
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.reject-presets button:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.reject-presets button.active {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.reject-card textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.reject-card textarea:focus {
+  outline: none;
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15);
+}
+
+.reject-card textarea.input-error {
+  border-color: #dc2626;
+}
+
+.reject-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.reject-meta .field-error {
+  margin: 0;
+}
+
+.reject-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.reject-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.reject-actions .cbt-btn {
+  height: 38px;
+}
+
+.lb-btn.act-btn.reject-solid {
+  height: 38px;
+  background: #dc2626;
+  color: #fff;
+}
+
+.lb-btn.act-btn.reject-solid:hover:not(:disabled) {
+  background: #b91c1c;
+  box-shadow: none;
+}
+
+/* Alasan penolakan yang ditampilkan ke pendaftar / admin */
+.reject-reason-note {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.reject-reason-note.hero-reject {
+  margin: -6px 0 16px;
+}
+
+.collective-table .reject-reason-text {
+  max-width: 200px;
+  margin-top: 4px;
+  color: #b91c1c;
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .reject-actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Tambah siswa (halaman rombongan): tampilan ringkas sebelum form dibuka */
+.add-student-collapsed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.add-student-collapsed .form-hint {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+/* Tombol unduh/aksi sekunder yang memakai LoadingButton: ukuran & gaya sama
+   dengan .cbt-btn biasa (bukan tombol gradient lebar penuh bawaan .lb-btn) */
+.lb-btn.cbt-btn {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: var(--text-main);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.lb-btn.cbt-btn .lb-content {
+  gap: 6px;
+}
+
+.lb-btn.cbt-btn svg {
+  color: var(--primary-dark);
+}
+
+.lb-btn.cbt-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Halaman rombongan: jarak antara judul kartu (+ tombol) dan isi/tabel */
+.collective-page .card > .title,
+.collective-page .card > .section-header {
+  margin-bottom: 16px;
+}
+
+.collective-page .card > .section-header .title {
+  margin: 0;
+}
+
+.collective-page .card > .section-header + .form-hint {
+  margin: -6px 0 12px;
+}
+
+/* Kolom Aksi di tabel kolektif: kelas global .actions (display: flex) membuat
+   sel keluar dari layout tabel (tidak sejajar & garis bawahnya terpisah).
+   Di desktop kembalikan jadi sel tabel biasa; di HP tetap pakai tata letak kartu. */
+@media (min-width: 769px) {
+  .collective-table th.actions,
+  .collective-table td.actions {
+    display: table-cell;
+  }
+}
+
+.collective-table td.actions > .sub {
+  margin: 0;
+}
+
+/* Error per field di form daftar akun: rata kiri, sejajar dengan input */
+.auth-form .field-error {
+  margin-top: 6px;
+  text-align: left;
+}
+
+/* Isian dari autofill browser (Chrome/Safari) diberi latar biru muda bawaan
+   browser yang tidak bisa diganti langsung. Trik transition yang sangat lama
+   membuat latar bawaan itu tidak pernah tampil, jadi input autofill tetap
+   sama warnanya dengan input lain. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-main);
+  caret-color: var(--text-main);
+  transition: background-color 600000s 0s, color 600000s 0s;
 }

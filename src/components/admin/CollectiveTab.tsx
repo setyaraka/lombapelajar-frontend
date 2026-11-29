@@ -1,17 +1,13 @@
-import { School } from "lucide-react";
+import { Eye, School } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Pagination from "../Pagination";
 import RowsPerPage from "../RowsPerPage";
 import TableStateRow from "../TableStateRow";
 import SearchableDropdown from "../SearchableDropdown";
 import CollectiveDetailModal from "./CollectiveDetailModal";
+import LoadingButton from "../LoadingButton";
+import PaymentStatusPill from "../PaymentStatusPill";
 import { CollectiveAPI, type CollectiveGroupSummary } from "../../services/collective.service";
-
-const STATUS_LABEL = {
-  pending: "Menunggu",
-  verified: "Diterima",
-  rejected: "Ditolak",
-};
 
 // Tab admin: daftar pendaftaran kolektif (per rombongan). Verifikasi
 // pembayaran kolektif dilakukan di sini, bukan di tab Peserta.
@@ -58,7 +54,7 @@ export default function CollectiveTab() {
             <div className="filter-row">
               <div className="table-controls">
                 <input
-                  placeholder="Cari sekolah, pendaftar, atau lomba..."
+                  placeholder="Cari sekolah/kampus, pendaftar, atau lomba..."
                   value={search}
                   onChange={(e) => {
                     setPage(1);
@@ -88,11 +84,11 @@ export default function CollectiveTab() {
             <table>
               <thead>
                 <tr>
-                  <th>Sekolah</th>
+                  <th>Sekolah/Kampus</th>
                   <th>Pendaftar</th>
                   <th>Lomba</th>
                   <th>Jenjang</th>
-                  <th>Siswa</th>
+                  <th>Peserta</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -104,27 +100,28 @@ export default function CollectiveTab() {
                     loading={loading}
                     icon={School}
                     title="Belum ada pendaftaran kolektif"
-                    description="Pendaftaran kolektif dari sekolah akan muncul di sini."
+                    description="Pendaftaran kolektif dari sekolah/kampus akan muncul di sini."
                     filtered={Boolean(search || statusFilter)}
                   />
                 ) : (
                   groups.map((g) => (
                     <tr key={g.id}>
-                      <td data-label="Sekolah">{g.school}</td>
+                      <td data-label="Sekolah/Kampus">{g.school}</td>
                       <td data-label="Pendaftar">{g.registrantName}</td>
                       <td data-label="Lomba">{g.competition}</td>
                       <td data-label="Jenjang">{g.level}</td>
-                      <td data-label="Siswa">{g.studentCount}</td>
+                      <td data-label="Peserta">{g.studentCount}</td>
                       <td data-label="Status">
-                        <span className={`status ${g.status.toUpperCase()}`}>
-                          {STATUS_LABEL[g.status]}
-                          {g.pendingPayments > 1 ? ` (${g.pendingPayments})` : ""}
-                        </span>
+                        <PaymentStatusPill
+                          status={g.status}
+                          suffix={g.pendingPayments > 1 ? ` (${g.pendingPayments})` : ""}
+                        />
                       </td>
                       <td data-label="Aksi">
-                        <button className="btn view" onClick={() => setSelectedId(g.id)}>
+                        <LoadingButton className="act-btn view" onClick={() => setSelectedId(g.id)}>
+                          <Eye size={15} />
                           Detail
-                        </button>
+                        </LoadingButton>
                       </td>
                     </tr>
                   ))

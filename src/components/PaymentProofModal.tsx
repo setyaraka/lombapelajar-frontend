@@ -1,23 +1,37 @@
 import { useEffect, useState } from "react";
-import Loading from "./Loading";
+import { createPortal } from "react-dom";
+import { Check, X, XCircle } from "lucide-react";
+import { Skeleton } from "./Skeleton";
+import LoadingButton from "./LoadingButton";
+import PaymentStatusPill from "./PaymentStatusPill";
+import RejectReasonModal from "./RejectReasonModal";
+import { formatRupiah } from "../helper/pricing";
 
 type Status = "PENDING" | "VERIFIED" | "REJECTED";
 
+// Data bukti pembayaran, dipakai untuk individu maupun kolektif. Isi panel
+// info (details) ditentukan pemanggil supaya modalnya tetap satu.
 export type ProofData = {
   id: string;
-  name: string;
-  school: string;
-  competition: string;
+  subtitle: string;
   imageUrl: string;
-  uploadedAt?: string;
   status: Status;
+  // Nominal yang seharusnya tertera di bukti transfer
+  amount: { total: number; breakdown: string };
+  details: { label: string; value: string }[];
 };
 
 type Props = {
   open: boolean;
   data: ProofData | null;
   onClose: () => void;
-  changeStatus: CallableFunction;
+  // Modal ditutup setelah promise selesai (berhasil maupun gagal).
+  // rejectionReason terisi saat menolak.
+  changeStatus: (
+    id: string,
+    status: "VERIFIED" | "REJECTED",
+    rejectionReason?: string
+  ) => Promise<void>;
 };
 
 function Info({ label, value }: { label: string; value: string }) {
@@ -31,11 +45,14 @@ function Info({ label, value }: { label: string; value: string }) {
 
 export default function PaymentProofModal({ open, data, onClose, changeStatus }: Props) {
   const [imageLoading, setImageLoading] = useState(true);
+  const [processing, setProcessing] = useState<"VERIFIED" | "REJECTED" | null>(null);
+  const [rejecting, setRejecting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
 
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Esc saat form alasan terbuka cukup menutup form alasannya saja
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && !rejecting && onClose();
     window.addEventListener("keydown", esc);
     document.body.style.overflow = "hidden";
 
@@ -43,31 +60,44 @@ export default function PaymentProofModal({ open, data, onClose, changeStatus }:
       window.removeEventListener("keydown", esc);
       document.body.style.overflow = "auto";
     };
-  }, [open, onClose]);
+  }, [open, onClose, rejecting]);
 
   if (!open || !data) return null;
 
-  const handleChangeStatus = (status: string) => {
-    changeStatus(data.id, status);
-    onClose();
+  const handleChangeStatus = async (status: "VERIFIED" | "REJECTED", reason?: string) => {
+    try {
+      setProcessing(status);
+      await changeStatus(data.id, status, reason);
+    } finally {
+      setProcessing(null);
+      onClose();
+    }
   };
 
-  return (
-    <div className="proof-modal">
+  // Portal ke body: modal ini juga dibuka dari dalam modal detail kolektif,
+  // jadi harus lepas dari stacking context modal induknya.
+  // stopPropagation: event React tetap merambat lewat portal ke induknya,
+  // jadi tanpa ini klik di modal bukti ikut menutup modal detail kolektif.
+  return createPortal(
+    <div className="proof-modal" onClick={(e) => e.stopPropagation()}>
       <div className="proof-backdrop" onClick={onClose} />
+      <RejectReasonModal
+        open={rejecting}
+        subtitle={data.subtitle}
+        onClose={() => setRejecting(false)}
+        onConfirm={(reason) => handleChangeStatus("REJECTED", reason)}
+      />
 
       <div className="proof-container">
         {/* HEADER */}
         <div className="proof-header">
           <div>
             <h2>Bukti Pembayaran</h2>
-            <p>
-              {data.name} • {data.school}
-            </p>
+            <p>{data.subtitle}</p>
           </div>
 
-          <button onClick={onClose} className="proof-close">
-            ×
+          <button type="button" onClick={onClose} className="icon-btn" aria-label="Tutup">
+            <X size={20} />
           </button>
         </div>
 
@@ -75,7 +105,7 @@ export default function PaymentProofModal({ open, data, onClose, changeStatus }:
         <div className="proof-body">
           {/* IMAGE */}
           <div className="proof-image">
-            {imageLoading && <Loading text="Mengambil data..." />}
+            {imageLoading && <Skeleton height={320} radius={12} className="proof-skeleton" />}
 
             <img
               src={data.imageUrl}
@@ -89,27 +119,46 @@ export default function PaymentProofModal({ open, data, onClose, changeStatus }:
 
           {/* INFO */}
           <div className="proof-info">
-            <Info label="Peserta" value={data.name} />
-            <Info label="Sekolah" value={data.school} />
-            <Info label="Lomba" value={data.competition} />
-            {data.uploadedAt && <Info label="Upload" value={data.uploadedAt} />}
+            <div className="proof-amount">
+              <span>Harus dibayar</span>
+              <b>{formatRupiah(data.amount.total)}</b>
+              <small>{data.amount.breakdown}</small>
+              <p>Cocokkan dengan nominal di bukti transfer sebelum menerima.</p>
+            </div>
+            {data.details.map((d) => (
+              <Info key={d.label} label={d.label} value={d.value} />
+            ))}
+            <div className="proof-field">
+              <span>Status</span>
+              <PaymentStatusPill status={data.status} />
+            </div>
 
-            {data.status === "PENDING" ? (
+            {data.status === "PENDING" && (
               <div className="proof-actions">
-                <button onClick={() => handleChangeStatus("VERIFIED")} className="btn approve">
-                  Terima Pembayaran
-                </button>
-
-                <button onClick={() => handleChangeStatus("REJECTED")} className="btn reject">
+                <LoadingButton
+                  className="act-btn approve"
+                  loading={processing === "VERIFIED"}
+                  disabled={processing !== null}
+                  onClick={() => handleChangeStatus("VERIFIED")}
+                >
+                  <Check size={15} />
+                  Terima
+                </LoadingButton>
+                <LoadingButton
+                  className="act-btn reject"
+                  loading={processing === "REJECTED"}
+                  disabled={processing !== null}
+                  onClick={() => setRejecting(true)}
+                >
+                  <XCircle size={15} />
                   Tolak
-                </button>
+                </LoadingButton>
               </div>
-            ) : (
-              <div></div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

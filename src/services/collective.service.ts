@@ -1,4 +1,5 @@
 import api from "../api/axios";
+import { getLevelTerms } from "../helper/levelTerms";
 
 export type CollectiveStatus = "pending" | "verified" | "rejected";
 export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
@@ -17,6 +18,8 @@ export type CollectivePayment = {
   totalAmount: number;
   fileKey: string;
   status: PaymentStatus;
+  // Alasan dari admin kalau ditolak
+  rejectionReason?: string | null;
   uploadedAt: string;
   reviewedAt: string | null;
 };
@@ -27,6 +30,8 @@ export type CollectiveStudent = {
   name: string;
   birthDate: string;
   paymentStatus: PaymentStatus;
+  // Pendaftar yang ikut sebagai peserta (memakai akunnya sendiri)
+  isRegistrant?: boolean;
   username: string | null;
   initialPassword: string | null;
   accountCreated: boolean;
@@ -44,6 +49,7 @@ export type CollectiveGroup = {
     bankNumber: string | null;
     bankHolder: string | null;
     qris: string | null;
+    discountEnabled?: boolean;
   };
   registrant: { id: string; name: string; username: string; email: string | null };
   level: string;
@@ -80,7 +86,18 @@ const downloadBlob = (data: Blob, filename: string) => {
 export const CollectiveAPI = {
   create: async (
     competitionId: string,
-    payload: { level: string; mentorName: string; students: StudentInput[]; fileKey: string }
+    payload: {
+      level: string;
+      mentorName: string;
+      students: StudentInput[];
+      fileKey: string;
+      // Hanya untuk akun yang belum punya nama sekolah
+      school?: string;
+      // Pendaftar ikut sebagai peserta
+      includeSelf?: boolean;
+      // Wajib kalau includeSelf dan akun belum punya tanggal lahir
+      selfBirthDate?: string;
+    }
   ) => {
     const res = await api.post<CollectiveGroup>(
       `/collective/competitions/${competitionId}`,
@@ -110,9 +127,9 @@ export const CollectiveAPI = {
     const res = await api.patch<CollectiveGroup>(`/collective/students/${studentId}`, payload);
     return res.data;
   },
-  downloadAccounts: async (groupId: string) => {
+  downloadAccounts: async (groupId: string, level?: string) => {
     const res = await api.get(`/collective/${groupId}/accounts/export`, { responseType: "blob" });
-    downloadBlob(res.data, "akun-siswa.xlsx");
+    downloadBlob(res.data, `akun-${getLevelTerms(level).student}.xlsx`);
   },
 
   // ===== Admin =====
@@ -132,16 +149,22 @@ export const CollectiveAPI = {
     const res = await api.get<CollectiveGroup>(`/admin/collective/${groupId}`);
     return res.data;
   },
-  adminUpdatePaymentStatus: async (paymentId: string, status: "VERIFIED" | "REJECTED") => {
+  adminUpdatePaymentStatus: async (
+    paymentId: string,
+    status: "VERIFIED" | "REJECTED",
+    // Wajib saat status REJECTED
+    rejectionReason?: string
+  ) => {
     const res = await api.patch<CollectiveGroup>(`/admin/collective/payments/${paymentId}/status`, {
       status,
+      rejectionReason,
     });
     return res.data;
   },
-  adminDownloadAccounts: async (groupId: string) => {
+  adminDownloadAccounts: async (groupId: string, level?: string) => {
     const res = await api.get(`/admin/collective/${groupId}/accounts/export`, {
       responseType: "blob",
     });
-    downloadBlob(res.data, "akun-siswa.xlsx");
+    downloadBlob(res.data, `akun-${getLevelTerms(level).student}.xlsx`);
   },
 };

@@ -11,7 +11,8 @@ type Props = {
   emptyHint?: string;
   fallbackSrc?: string;
   onSelect: (file: File) => void | Promise<void>;
-  onRemove: () => void;
+  // Tidak diisi = tombol hapus disembunyikan
+  onRemove?: () => void;
 };
 
 // Input gambar (poster, QRIS) untuk form admin:
@@ -84,16 +85,18 @@ export default function ImageUploadField({
             >
               <Pencil size={15} />
             </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={onRemove}
-              disabled={busy}
-              aria-label="Hapus gambar"
-              title="Hapus gambar"
-            >
-              <Trash2 size={15} />
-            </button>
+            {onRemove && (
+              <button
+                type="button"
+                className="danger"
+                onClick={onRemove}
+                disabled={busy}
+                aria-label="Hapus gambar"
+                title="Hapus gambar"
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
           </div>
         </div>
       ) : (

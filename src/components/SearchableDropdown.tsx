@@ -1,23 +1,39 @@
-import { useState, useEffect, useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
-// Dropdown generik bergaya sama dengan dropdown ujian di Bank Soal/Monitoring
-// (klik untuk buka, ada pencarian, list bisa di-scroll, tertutup otomatis
-// kalau diklik di luar) - dipakai buat ganti <select> bawaan browser di
-// berbagai form/filter admin CBT supaya tampilannya konsisten satu sama
-// lain, bukan lebar-melebar kena style global "select { width: 100% }".
+type Option = { value: string; label: string };
+
+// Dropdown seragam untuk seluruh website (pengganti <select> bawaan browser):
+// klik untuk buka, pilihan bisa di-scroll, tertutup otomatis kalau diklik di
+// luar atau tekan Escape. Kotak pencarian otomatis muncul kalau pilihannya
+// banyak (> 6), atau bisa dipaksa lewat prop `searchable`.
+//
+// - `allLabel`: tambahkan pilihan "Semua ..." bernilai "" (untuk filter)
+// - `placeholder`: teks saat belum ada yang dipilih (untuk form)
 export default function SearchableDropdown({
   options,
   value,
   onChange,
   allLabel,
+  placeholder = "Pilih...",
   searchPlaceholder = "Cari...",
+  searchable,
+  id,
+  invalid = false,
+  placement = "bottom",
+  className = "",
 }: {
-  options: { value: string; label: string }[];
+  options: Option[];
   value: string;
   onChange: (value: string) => void;
-  allLabel: string;
+  allLabel?: string;
+  placeholder?: string;
   searchPlaceholder?: string;
+  searchable?: boolean;
+  id?: string;
+  invalid?: boolean;
+  placement?: "bottom" | "top";
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -35,20 +51,44 @@ export default function SearchableDropdown({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [open]);
 
+  const showSearch = searchable ?? options.length > 6;
   const selected = options.find((o) => o.value === value);
-  const triggerLabel = selected ? selected.label : allLabel;
+  const triggerLabel = selected ? selected.label : (allLabel ?? placeholder);
+  const isPlaceholder = !selected && !allLabel;
 
   const filtered = options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()));
+
+  const choose = (next: string) => {
+    onChange(next);
+    setOpen(false);
+    setSearch("");
+  };
 
   return (
     <div
       ref={containerRef}
-      className="searchable-dropdown"
+      className={`searchable-dropdown ${className}`}
       style={{ position: "relative", zIndex: open ? 40 : 1 }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
     >
       <button
+        id={id}
         type="button"
-        className={`searchable-dropdown-trigger${open ? " open" : ""}${value ? " active" : ""}`}
+        className={[
+          "searchable-dropdown-trigger",
+          open && "open",
+          value && "active",
+          isPlaceholder && "placeholder",
+          invalid && "invalid",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -57,92 +97,47 @@ export default function SearchableDropdown({
       </button>
 
       {open && (
-        <div
-          style={{
-            position: "absolute",
-            top: "100%",
-            left: 0,
-            width: "100%",
-            minWidth: "240px",
-            backgroundColor: "#fff",
-            border: "1px solid #cbd5e1",
-            borderRadius: "8px",
-            marginTop: "4px",
-            boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-            padding: "0.75rem",
-          }}
-        >
-          <input
-            type="text"
-            placeholder={searchPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              padding: "0.5rem 0.75rem",
-              borderRadius: "6px",
-              border: "1px solid #cbd5e1",
-              marginBottom: "0.5rem",
-              fontSize: "0.875rem",
-            }}
-          />
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "2px",
-              maxHeight: "220px",
-              overflowY: "auto",
-            }}
-          >
-            <div
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-              style={{
-                padding: "0.5rem 0.75rem",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                backgroundColor: value === "" ? "#f1f5f9" : "transparent",
-              }}
-            >
-              {allLabel}
+        <div className={`sd-panel ${placement === "top" ? "top" : ""}`}>
+          {showSearch && (
+            <div className="sd-search">
+              <Search size={15} />
+              <input
+                type="text"
+                placeholder={searchPlaceholder}
+                value={search}
+                autoFocus
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
-            {filtered.map((option) => (
-              <div
-                key={option.value}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
-                style={{
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                  fontSize: "0.875rem",
-                  backgroundColor: value === option.value ? "#f1f5f9" : "transparent",
-                }}
+          )}
+
+          <div className="sd-list" role="listbox">
+            {allLabel !== undefined && (
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === ""}
+                className={`sd-option${value === "" ? " selected" : ""}`}
+                onClick={() => choose("")}
               >
-                {option.label}
-              </div>
-            ))}
-            {filtered.length === 0 && (
-              <div
-                style={{
-                  padding: "0.5rem 0.75rem",
-                  fontSize: "0.875rem",
-                  color: "#64748b",
-                  textAlign: "center",
-                }}
-              >
-                Tidak ditemukan
-              </div>
+                <span>{allLabel}</span>
+                {value === "" && <Check size={15} />}
+              </button>
             )}
+            {filtered.map((option) => (
+              <button
+                type="button"
+                role="option"
+                key={option.value}
+                aria-selected={value === option.value}
+                className={`sd-option${value === option.value ? " selected" : ""}`}
+                onClick={() => choose(option.value)}
+              >
+                <span>{option.label}</span>
+                {value === option.value && <Check size={15} />}
+              </button>
+            ))}
+            {filtered.length === 0 && <div className="sd-empty">Tidak ditemukan</div>}
           </div>
         </div>
       )}

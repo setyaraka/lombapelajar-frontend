@@ -1,5 +1,6 @@
-import { Users } from "lucide-react";
+import { Check, ImageIcon, Users, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import Pagination from "../Pagination";
 import RowsPerPage from "../RowsPerPage";
 import TableStateRow from "../TableStateRow";
@@ -8,6 +9,14 @@ import type { ProofData } from "../PaymentProofModal";
 import { getParticipants, updateParticipantStatus } from "../../services/participant.service";
 import SearchableDropdown from "../SearchableDropdown";
 import CollectiveDetailModal from "./CollectiveDetailModal";
+import LoadingButton from "../LoadingButton";
+import PaymentStatusPill from "../PaymentStatusPill";
+import RejectReasonModal from "../RejectReasonModal";
+import { CollectiveAPI } from "../../services/collective.service";
+import { getErrorMessage } from "../../helper/errorHandler";
+import { formatDateTimeWIB } from "../../helper/date";
+import { formatPaymentBreakdown } from "../../helper/pricing";
+import { getLevelTerms } from "../../helper/levelTerms";
 // import type { CreationData } from "../CreationModal";
 // import CreationModal from "../CreationModal";
 
@@ -24,7 +33,11 @@ type Participant = {
   // Siswa dari pendaftaran kolektif: pembayaran diverifikasi per rombongan
   registrationType: "individual" | "collective";
   collectiveGroupId: string | null;
+  // Pembayaran rombongan yang mencakup siswa ini (khusus kolektif)
+  collectivePaymentId: string | null;
   registrantName: string | null;
+  // Nominal yang seharusnya dibayar (kolektif: pembayaran rombongan)
+  amount: { total: number; count: number; unitPrice: number; discountPerStudent: number };
   status: Status;
   proofUrl?: string;
   uploadedAt?: string;
@@ -42,8 +55,10 @@ export default function ParticipantsTab() {
   const [totalPages, setTotalPages] = useState(1);
 
   const [proof, setProof] = useState<ProofData | null>(null);
-  const [open, setOpen] = useState(false);
   const [collectiveGroupId, setCollectiveGroupId] = useState<string | null>(null);
+  const [processing, setProcessing] = useState<string | null>(null);
+  // Peserta yang sedang diisi alasan penolakannya (tombol Tolak di tabel)
+  const [rejectTarget, setRejectTarget] = useState<Participant | null>(null);
 
   const [stats, setStats] = useState({
     pending: 0,
@@ -85,20 +100,57 @@ export default function ParticipantsTab() {
     loadParticipants();
   }, [loadParticipants]);
 
-  const changeStatus = async (id: string, status: Status) => {
-    await updateParticipantStatus(id, status);
-    loadParticipants();
+  // Individu & kolektif diverifikasi dengan tombol yang sama; bedanya hanya
+  // endpoint: kolektif memverifikasi pembayaran rombongannya (satu bukti
+  // bisa mencakup beberapa siswa).
+  // Mengembalikan true kalau berhasil (dipakai form alasan untuk menutup diri)
+  const changeStatus = async (
+    p: Participant,
+    status: "VERIFIED" | "REJECTED",
+    rejectionReason?: string
+  ) => {
+    try {
+      setProcessing(`${p.id}:${status}`);
+      if (p.registrationType === "collective" && p.collectivePaymentId) {
+        await CollectiveAPI.adminUpdatePaymentStatus(
+          p.collectivePaymentId,
+          status,
+          rejectionReason
+        );
+      } else {
+        await updateParticipantStatus(p.id, status, rejectionReason);
+      }
+      toast.success(status === "VERIFIED" ? "Pembayaran diterima" : "Pembayaran ditolak");
+      await loadParticipants();
+      return true;
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      return false;
+    } finally {
+      setProcessing(null);
+    }
   };
 
-  const badgeClass = (status: Status) => `status ${status}`;
+  const proofTarget = participants.find((p) => p.id === proof?.id);
 
   return (
     <>
       <PaymentProofModal
-        open={open}
+        open={proof !== null}
         data={proof}
-        onClose={() => setOpen(false)}
-        changeStatus={changeStatus}
+        onClose={() => setProof(null)}
+        changeStatus={async (_id, status, reason) => {
+          if (proofTarget) await changeStatus(proofTarget, status, reason);
+        }}
+      />
+      <RejectReasonModal
+        open={rejectTarget !== null}
+        subtitle={rejectTarget ? `${rejectTarget.name} • ${rejectTarget.competition}` : undefined}
+        onClose={() => setRejectTarget(null)}
+        onConfirm={async (reason) => {
+          if (!rejectTarget) return;
+          if (!(await changeStatus(rejectTarget, "REJECTED", reason))) throw new Error();
+        }}
       />
       <CollectiveDetailModal
         groupId={collectiveGroupId}
@@ -139,7 +191,7 @@ export default function ParticipantsTab() {
             <div className="filter-row">
               <div className="table-controls">
                 <input
-                  placeholder="Cari nama, sekolah, atau lomba..."
+                  placeholder="Cari nama, sekolah/kampus, atau lomba..."
                   value={search}
                   onChange={(e) => {
                     setPage(1);
@@ -171,7 +223,7 @@ export default function ParticipantsTab() {
               <thead>
                 <tr>
                   <th>Nama</th>
-                  <th>Sekolah</th>
+                  <th>Sekolah/Kampus</th>
                   <th>Jenjang</th>
                   <th>Pembimbing</th>
                   <th>Lomba</th>
@@ -209,7 +261,7 @@ export default function ParticipantsTab() {
                           {p.name}
                           <div className="form-hint">@{p.username}</div>
                         </td>
-                        <td data-label="Sekolah">{p.school}</td>
+                        <td data-label="Sekolah/Kampus">{p.school}</td>
                         <td data-label="Jenjang">{p.level ?? "-"}</td>
                         <td data-label="Pembimbing">{p.mentorName ?? "-"}</td>
                         <td data-label="Lomba">{p.competition}</td>
@@ -220,39 +272,64 @@ export default function ParticipantsTab() {
                               {p.registrantName && (
                                 <div className="form-hint">oleh {p.registrantName}</div>
                               )}
+                              <button
+                                type="button"
+                                className="link-btn"
+                                onClick={() => setCollectiveGroupId(p.collectiveGroupId)}
+                              >
+                                Lihat rombongan
+                              </button>
                             </>
                           ) : (
                             "Individu"
                           )}
                         </td>
 
-                        {/* ===== BUKTI ===== */}
+                        {/* ===== BUKTI ===== (sama untuk individu & kolektif) */}
                         <td data-label="Pembayaran">
-                          {isCollective ? (
-                            <button
-                              className="btn view"
-                              onClick={() => setCollectiveGroupId(p.collectiveGroupId)}
-                            >
-                              Lihat Rombongan
-                            </button>
-                          ) : p.proofUrl ? (
-                            <button
-                              className="btn view"
-                              onClick={() => {
+                          {p.proofUrl ? (
+                            <LoadingButton
+                              className="act-btn view"
+                              onClick={() =>
                                 setProof({
                                   id: p.id,
-                                  name: p.name,
-                                  school: p.school,
-                                  competition: p.competition,
-                                  imageUrl: imageUrl,
-                                  uploadedAt: new Date(p.uploadedAt!).toLocaleString("id-ID"),
+                                  subtitle: `${p.name} • ${p.school}`,
+                                  imageUrl,
                                   status: p.status,
-                                });
-                                setOpen(true);
-                              }}
+                                  amount: {
+                                    total: p.amount.total,
+                                    breakdown: formatPaymentBreakdown(
+                                      p.amount.count,
+                                      p.amount.unitPrice,
+                                      p.amount.discountPerStudent,
+                                      getLevelTerms(p.level).student
+                                    ),
+                                  },
+                                  details: [
+                                    { label: "Peserta", value: p.name },
+                                    { label: getLevelTerms(p.level).School, value: p.school },
+                                    { label: "Lomba", value: p.competition },
+                                    {
+                                      label: "Jenis",
+                                      value: isCollective
+                                        ? `Kolektif${p.registrantName ? ` • oleh ${p.registrantName}` : ""}`
+                                        : "Individu",
+                                    },
+                                    ...(p.uploadedAt
+                                      ? [
+                                          {
+                                            label: "Upload",
+                                            value: formatDateTimeWIB(p.uploadedAt),
+                                          },
+                                        ]
+                                      : []),
+                                  ],
+                                })
+                              }
                             >
+                              <ImageIcon size={15} />
                               Lihat Bukti
-                            </button>
+                            </LoadingButton>
                           ) : (
                             <span className="muted">Belum upload</span>
                           )}
@@ -261,34 +338,33 @@ export default function ParticipantsTab() {
 
                         {/* ===== STATUS ===== */}
                         <td data-label="Status">
-                          <span className={badgeClass(p.status)}>
-                            {p.status === "PENDING" && "Menunggu"}
-                            {p.status === "VERIFIED" && "Diterima"}
-                            {p.status === "REJECTED" && "Ditolak"}
-                          </span>
+                          <PaymentStatusPill status={p.status} />
                         </td>
 
                         {/* ===== ACTION ===== */}
-                        {isCollective ? (
-                          <td data-label="Aksi" className="muted">
-                            Diverifikasi per rombongan
-                          </td>
-                        ) : p.status === "PENDING" ? (
+                        {p.status === "PENDING" ? (
                           paymentUploaded ? (
                             <td data-label="Aksi" className="actions">
-                              <button
-                                className="btn approve"
-                                onClick={() => changeStatus(p.id, "VERIFIED")}
-                              >
-                                Terima
-                              </button>
-
-                              <button
-                                className="btn reject"
-                                onClick={() => changeStatus(p.id, "REJECTED")}
-                              >
-                                Tolak
-                              </button>
+                              <div className="collective-actions">
+                                <LoadingButton
+                                  className="act-btn approve"
+                                  loading={processing === `${p.id}:VERIFIED`}
+                                  disabled={processing !== null}
+                                  onClick={() => changeStatus(p, "VERIFIED")}
+                                >
+                                  <Check size={15} />
+                                  Terima
+                                </LoadingButton>
+                                <LoadingButton
+                                  className="act-btn reject"
+                                  loading={processing === `${p.id}:REJECTED`}
+                                  disabled={processing !== null}
+                                  onClick={() => setRejectTarget(p)}
+                                >
+                                  <XCircle size={15} />
+                                  Tolak
+                                </LoadingButton>
+                              </div>
                             </td>
                           ) : (
                             <td data-label="Aksi" className="muted">

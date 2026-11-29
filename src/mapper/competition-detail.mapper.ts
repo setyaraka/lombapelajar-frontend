@@ -1,6 +1,7 @@
 import type { ExamScheduleItem } from "../services/exam.service";
 import type { DiscountType } from "../services/competition.service";
 import { describeDiscount } from "../helper/pricing";
+import { isMahasiswa } from "../helper/levelTerms";
 
 export type CompetitionDetailVM = {
   id: string;
@@ -17,6 +18,8 @@ export type CompetitionDetailVM = {
   registrationStatus: string | null;
   // Id registrasi individu milik user yang login (untuk upload ulang bukti)
   registrationId: string | null;
+  // Alasan admin menolak bukti bayar individu (kalau ditolak)
+  rejectionReason: string | null;
   // Pendaftaran masih dibuka (belum lewat deadline)
   registrationOpen: boolean;
   // Keterangan diskon rombongan, null kalau tidak ada
@@ -56,6 +59,7 @@ export type CompetitionDetailDTO = {
   juknis?: string;
   registrationStatus: string | null;
   registrations?: { id: string }[];
+  rejectionReason?: string | null;
   discountEnabled: boolean;
   discountMinStudents: number | null;
   discountType: DiscountType | null;
@@ -88,12 +92,21 @@ export function toCompetitionDetailVM(api: CompetitionDetailDTO): CompetitionDet
 
     timeline: api.timelines.map((t) => ({
       title: t.title,
-      date: `${formatDate(t.startDate)} - ${formatDate(t.endDate)}`,
+      // Tahap satu hari cukup ditulis sekali, bukan "5 Des - 5 Des"
+      date:
+        formatDate(t.startDate) === formatDate(t.endDate)
+          ? formatDate(t.startDate)
+          : `${formatDate(t.startDate)} - ${formatDate(t.endDate)}`,
     })),
     registrationStatus: api.registrationStatus,
     registrationId: api.registrations?.[0]?.id ?? null,
+    rejectionReason: api.rejectionReason ?? null,
     registrationOpen: new Date(api.deadline) >= new Date(),
-    discountInfo: describeDiscount(api),
+    // Lomba khusus mahasiswa memakai istilah "mahasiswa"
+    discountInfo: describeDiscount(
+      api,
+      api.level.length > 0 && api.level.every((lv) => isMahasiswa(lv)) ? "mahasiswa" : "siswa"
+    ),
     creationFile: api.creationFile,
     qris: api.qris,
   };
@@ -104,6 +117,7 @@ function formatDate(date: string) {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   });
 }
 

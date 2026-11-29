@@ -59,7 +59,12 @@ export type CompetitionDetail = {
   discountValue: number | null;
   registrationStatus: string | null;
   // Registrasi milik user yang login (maks. 1 per lomba)
-  registrations?: { id: string; status: string; level: string | null }[];
+  registrations?: {
+    id: string;
+    status: string;
+    level: string | null;
+    mentorName?: string | null;
+  }[];
   creationFile: string | null;
   examStatus: ExamStatus | null;
   examSchedule: ExamScheduleItem[];

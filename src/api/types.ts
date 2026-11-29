@@ -7,6 +7,7 @@ export interface User {
   email: string | null;
   school?: string | null;
   role: Role;
+  birthDate?: string | null;
 }
 
 export interface LoginResponse {

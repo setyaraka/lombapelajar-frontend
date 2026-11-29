@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import Loading from "../components/Loading";
+import { PageSkeleton } from "../components/Skeleton";
 import { ExamAPI, type ExamResult } from "../services/exam.service";
 
 export default function AnnouncementPage() {
@@ -27,7 +27,9 @@ export default function AnnouncementPage() {
     void load();
   }, [id]);
 
-  if (loading) return <Loading fullScreen text="Memuat pengumuman..." />;
+  if (loading) {
+    return <PageSkeleton className="announcement-page" label="Memuat pengumuman" sections={1} />;
+  }
 
   return (
     <div className="announcement-page">

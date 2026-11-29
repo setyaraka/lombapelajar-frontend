@@ -33,6 +33,9 @@ export default function Register() {
   });
 
   const [error, setError] = useState("");
+  // Error dari server yang menyangkut satu field (username/email sudah dipakai),
+  // ditampilkan tepat di bawah field-nya supaya langsung terlihat
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; email?: string }>({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -42,6 +45,9 @@ export default function Register() {
       ...prev,
       [e.target.name]: e.target.value,
     }));
+    if (e.target.name in fieldErrors) {
+      setFieldErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,6 +66,7 @@ export default function Register() {
     try {
       setLoading(true);
       setError("");
+      setFieldErrors({});
 
       await register({
         name: form.nama,
@@ -72,7 +79,10 @@ export default function Register() {
 
       navigate("/login");
     } catch (err) {
-      setError(getErrorMessage(err));
+      const message = getErrorMessage(err);
+      if (/username/i.test(message)) setFieldErrors({ username: message });
+      else if (/email/i.test(message)) setFieldErrors({ email: message });
+      else setError(message);
     } finally {
       setLoading(false);
     }
@@ -142,11 +152,16 @@ export default function Register() {
               autoComplete="username"
               value={form.username}
               onChange={handleChange}
+              className={fieldErrors.username ? "input-error" : ""}
               pattern="[a-zA-Z0-9._\-]{4,30}"
               title="4-30 karakter: huruf, angka, titik, underscore, atau strip"
               required
             />
-            <small className="form-hint">Dipakai untuk login. 4-30 karakter, tanpa spasi.</small>
+            {fieldErrors.username ? (
+              <div className="field-error">{fieldErrors.username}, coba username lain.</div>
+            ) : (
+              <small className="form-hint">Dipakai untuk login. 4-30 karakter, tanpa spasi.</small>
+            )}
           </div>
 
           <div className="form-group">
@@ -157,7 +172,9 @@ export default function Register() {
               placeholder="email@gmail.com"
               value={form.email}
               onChange={handleChange}
+              className={fieldErrors.email ? "input-error" : ""}
             />
+            {fieldErrors.email && <div className="field-error">{fieldErrors.email}</div>}
           </div>
 
           <div className="form-group">
@@ -199,7 +216,7 @@ export default function Register() {
                 className="password-toggle"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>

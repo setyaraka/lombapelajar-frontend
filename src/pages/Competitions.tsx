@@ -1,3 +1,4 @@
+import { Trophy } from "lucide-react";
 import Header from "../components/Header";
 import CompetitionCard from "../components/CompetitionCard";
 import Footer from "../components/Footer";
@@ -8,7 +9,7 @@ import { useEffect, useState } from "react";
 import { getCompetitions } from "../services/competition.service";
 import { toCompetitionCardVM, type CompetitionCardVM } from "../mapper/competition.mapper";
 import CreateCompetitionModal from "../components/admin/CreateCompetitionModal";
-import Loading from "../components/Loading";
+import { CompetitionGridSkeleton } from "../components/Skeleton";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "../auth/useAuth";
 
@@ -110,9 +111,34 @@ export default function Competitions() {
         </div>
 
         {loading ? (
-          <Loading fullScreen text="Mengambil data..." />
+          <CompetitionGridSkeleton />
         ) : competitions.length === 0 ? (
-          <div className="empty">Tidak ada lomba ditemukan</div>
+          <div className="empty-state competitions-empty">
+            <span className="icon">
+              <Trophy size={22} />
+            </span>
+            {onlyMine ? (
+              <>
+                <b>Kamu belum mengikuti lomba</b>
+                <span>Lomba yang kamu daftarkan akan muncul di sini.</span>
+                <button
+                  type="button"
+                  className="btn-create"
+                  onClick={() => {
+                    setOnlyMine(false);
+                    setPage(1);
+                  }}
+                >
+                  Lihat semua lomba
+                </button>
+              </>
+            ) : (
+              <>
+                <b>Belum ada lomba</b>
+                <span>Lomba yang sedang dibuka akan tampil di sini. Cek lagi nanti, ya!</span>
+              </>
+            )}
+          </div>
         ) : (
           <>
             <div className="grid">
@@ -127,6 +153,7 @@ export default function Competitions() {
                   submitted={c.submitted}
                   creationFile={c.creationFile}
                   examStatus={c.examStatus}
+                  closed={c.closed}
                   onEdit={() => {
                     setSelectedCompetitionId(c.id);
                     setModalOpen(true);

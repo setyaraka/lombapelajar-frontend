@@ -209,7 +209,9 @@ export default function CompetitionsTab() {
                   <td data-label="Lomba">{c.title.toLocaleUpperCase()}</td>
                   <td data-label="Kategori">{c.category.toLocaleUpperCase()}</td>
                   <td data-label="Jenjang">{c.level.join(", ").toLocaleUpperCase()}</td>
-                  <td data-label="Deadline">{new Date(c.deadline).toLocaleDateString("id-ID")}</td>
+                  <td data-label="Deadline">
+                    {new Date(c.deadline).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}
+                  </td>
 
                   <td data-label="Status">
                     <span className={`status ${c.status}`}>

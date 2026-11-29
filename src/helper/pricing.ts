@@ -32,15 +32,16 @@ export const calculateCollectiveTotal = (
   };
 };
 
-export const describeDiscount = (c: DiscountSetting) => {
+// noun: "siswa" atau "mahasiswa", mengikuti jenjang
+export const describeDiscount = (c: DiscountSetting, noun = "siswa") => {
   if (!c.discountEnabled || !c.discountType || !c.discountValue || !c.discountMinStudents) {
     return null;
   }
   const value =
     c.discountType === "PERCENT"
       ? `${c.discountValue}%`
-      : `${formatRupiah(c.discountValue)} per siswa`;
-  return `Diskon ${value} untuk pendaftaran kolektif minimal ${c.discountMinStudents} siswa`;
+      : `${formatRupiah(c.discountValue)} per ${noun}`;
+  return `Diskon ${value} untuk pendaftaran kolektif minimal ${c.discountMinStudents} ${noun}`;
 };
 
 export const formatRupiah = (n: number) =>
@@ -49,6 +50,18 @@ export const formatRupiah = (n: number) =>
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(n);
+
+// Rincian nominal pembayaran, mis. "3 × Rp 36.000 (diskon Rp 4.000/siswa)".
+// Dipakai di tabel & modal bukti admin supaya hitungannya terlihat sama.
+export const formatPaymentBreakdown = (
+  count: number,
+  unitPrice: number,
+  discountPerStudent: number,
+  // "siswa" atau "mahasiswa", mengikuti jenjang
+  noun = "siswa"
+) =>
+  `${count} × ${formatRupiah(unitPrice - discountPerStudent)}` +
+  (discountPerStudent > 0 ? ` (diskon ${formatRupiah(discountPerStudent)}/${noun})` : "");
 
 // Link WhatsApp ke admin lomba dengan pesan konfirmasi pembayaran.
 export const buildWhatsAppLink = (phone: string | null | undefined, message: string) => {

@@ -1,9 +1,10 @@
+import { ArrowLeft, FileSpreadsheet, Info, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import Loading from "../components/Loading";
+import { PageSkeleton } from "../components/Skeleton";
 import LoadingButton from "../components/LoadingButton";
 import ProofFileInput from "../components/ProofFileInput";
 import StudentListInput from "../components/StudentListInput";
@@ -18,6 +19,7 @@ import {
 import { uploadProofFile } from "../services/payment.service";
 import { getErrorMessage } from "../helper/errorHandler";
 import { buildWhatsAppLink, calculateCollectiveTotal, formatRupiah } from "../helper/pricing";
+import { getLevelTerms } from "../helper/levelTerms";
 
 const PAYMENT_LABEL: Record<PaymentStatus, { text: string; className: string }> = {
   PENDING: { text: "Menunggu Verifikasi", className: "pending" },
@@ -29,7 +31,7 @@ const formatDate = (date: string) =>
   new Date(date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
 // Halaman pendaftar untuk satu rombongan kolektif: status pembayaran,
-// akun siswa, ubah data siswa, upload ulang bukti, dan tambah siswa susulan.
+// akun siswa, ubah data siswa, upload ulang bukti, dan tambah siswa.
 export default function CollectiveGroupPage() {
   const { groupId } = useParams();
 
@@ -47,10 +49,12 @@ export default function CollectiveGroupPage() {
   const [reuploadFile, setReuploadFile] = useState<File | null>(null);
   const [reuploading, setReuploading] = useState(false);
 
-  // Siswa susulan
+  // Tambah siswa
   const [newStudents, setNewStudents] = useState<StudentInput[]>([emptyStudent()]);
   const [additionProof, setAdditionProof] = useState<File | null>(null);
   const [showAdditionErrors, setShowAdditionErrors] = useState(false);
+  // Form tambah siswa disembunyikan dulu, dibuka lewat tombol "Tambah Siswa"
+  const [showAddForm, setShowAddForm] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const [downloading, setDownloading] = useState(false);
@@ -70,12 +74,22 @@ export default function CollectiveGroupPage() {
     load();
   }, [load]);
 
-  if (loading) return <Loading fullScreen text="Memuat pendaftaran kolektif..." />;
+  if (loading) {
+    return (
+      <PageSkeleton
+        className="layout-page collective-page"
+        label="Memuat pendaftaran kolektif"
+        sections={2}
+      />
+    );
+  }
   if (!group) return <div className="container">Pendaftaran kolektif tidak ditemukan</div>;
 
-  const hasVerifiedPayment = group.payments.some((p) => p.status === "VERIFIED");
+  // Tambah siswa boleh sebelum/sesudah ACC, asal pembayaran awal tidak ditolak
+  const initialRejected = group.payments.find((p) => !p.isAddition)?.status === "REJECTED";
   const hasAccounts = group.students.some((s) => s.username);
-  const canAddStudents = group.registrationOpen && hasVerifiedPayment;
+  const terms = getLevelTerms(group.level);
+  const canAddStudents = group.registrationOpen && !initialRejected;
   const additionPricing = calculateCollectiveTotal(
     {
       price: group.competition.price,
@@ -109,7 +123,7 @@ export default function CollectiveGroupPage() {
         })
       );
       setEditing(null);
-      toast.success("Data siswa diperbarui");
+      toast.success(`Data ${getLevelTerms(group?.level).student} diperbarui`);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -136,7 +150,9 @@ export default function CollectiveGroupPage() {
   const submitAddition = async () => {
     setShowAdditionErrors(true);
     if (!newStudents.every(isStudentComplete)) {
-      toast.error("Nama dan tanggal lahir semua siswa wajib diisi");
+      toast.error(
+        `Nama dan tanggal lahir semua ${getLevelTerms(group?.level).student} wajib diisi`
+      );
       return;
     }
     if (!additionProof) {
@@ -155,7 +171,10 @@ export default function CollectiveGroupPage() {
       setNewStudents([emptyStudent()]);
       setAdditionProof(null);
       setShowAdditionErrors(false);
-      toast.success("Siswa susulan terkirim, menunggu verifikasi admin");
+      setShowAddForm(false);
+      toast.success(
+        `${getLevelTerms(group?.level).Student} tambahan terkirim, menunggu verifikasi admin`
+      );
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -163,10 +182,18 @@ export default function CollectiveGroupPage() {
     }
   };
 
+  // Tutup form tambah siswa dan buang isian yang belum dikirim
+  const cancelAddition = () => {
+    setShowAddForm(false);
+    setNewStudents([emptyStudent()]);
+    setAdditionProof(null);
+    setShowAdditionErrors(false);
+  };
+
   const download = async () => {
     try {
       setDownloading(true);
-      await CollectiveAPI.downloadAccounts(group.id);
+      await CollectiveAPI.downloadAccounts(group.id, group.level);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -187,7 +214,10 @@ export default function CollectiveGroupPage() {
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
             />
           ) : (
-            student.name
+            <>
+              {student.name}
+              {student.isRegistrant && <span className="self-tag">Kamu</span>}
+            </>
           )}
         </td>
         <td>
@@ -205,7 +235,13 @@ export default function CollectiveGroupPage() {
           <span className={`badge ${status.className}`}>{status.text}</span>
         </td>
         <td className="mono">{student.username ?? "-"}</td>
-        <td className="mono">{student.initialPassword ?? "-"}</td>
+        <td className="mono">
+          {student.isRegistrant ? (
+            <span className="form-hint">Akunmu sendiri</span>
+          ) : (
+            (student.initialPassword ?? "-")
+          )}
+        </td>
         <td>
           {isEditing ? (
             <div className="row-actions">
@@ -221,6 +257,9 @@ export default function CollectiveGroupPage() {
                 Batal
               </button>
             </div>
+          ) : student.isRegistrant ? (
+            // Data diri pendaftar diubah lewat profil akun
+            <span className="form-hint">-</span>
           ) : (
             <button
               className="btn secondary"
@@ -241,10 +280,15 @@ export default function CollectiveGroupPage() {
   };
 
   return (
-    <div className="layout-page">
+    <div className="layout-page collective-page">
       <Header />
 
       <div className="container">
+        <Link className="back-link" to={`/competition/${group.competition.id}`}>
+          <ArrowLeft size={16} />
+          Kembali ke detail lomba
+        </Link>
+
         <div className="card event-card">
           <div className="event-info">
             <h2>{group.competition.title}</h2>
@@ -252,12 +296,12 @@ export default function CollectiveGroupPage() {
               <span className="badge">Pendaftaran Kolektif</span>
               <span>
                 {group.school} • Jenjang {group.level}
-                {group.mentorName ? ` • Pembimbing: ${group.mentorName}` : ""}
+                {group.mentorName ? ` • ${terms.Mentor}: ${group.mentorName}` : ""}
               </span>
             </div>
           </div>
           <div className="deadline">
-            <small>Jumlah Siswa</small>
+            <small>Jumlah {terms.Student}</small>
             <b>{group.students.length}</b>
           </div>
         </div>
@@ -270,7 +314,7 @@ export default function CollectiveGroupPage() {
               <thead>
                 <tr>
                   <th>Jenis</th>
-                  <th>Siswa</th>
+                  <th>{terms.Student}</th>
                   <th>Total</th>
                   <th>Diunggah</th>
                   <th>Status</th>
@@ -283,19 +327,25 @@ export default function CollectiveGroupPage() {
                   const link = confirmLink(p.totalAmount);
                   return (
                     <tr key={p.id}>
-                      <td>{p.isAddition ? "Susulan" : "Pendaftaran awal"}</td>
+                      <td>{p.isAddition ? `${terms.Student} tambahan` : "Pendaftaran awal"}</td>
                       <td>{p.studentCount}</td>
                       <td>
                         {formatRupiah(p.totalAmount)}
                         {p.discountPerStudent > 0 && (
                           <div className="form-hint">
-                            Diskon {formatRupiah(p.discountPerStudent)} / siswa
+                            Diskon {formatRupiah(p.discountPerStudent)} / {terms.student}
                           </div>
                         )}
                       </td>
                       <td>{formatDate(p.uploadedAt)}</td>
                       <td>
                         <span className={`badge ${status.className}`}>{status.text}</span>
+                        {/* Alasan dari admin supaya pendaftar tahu apa yang diperbaiki */}
+                        {p.status === "REJECTED" && p.rejectionReason && (
+                          <div className="reject-reason-note">
+                            <b>Alasan:</b> {p.rejectionReason}
+                          </div>
+                        )}
                       </td>
                       <td>
                         <div className="row-actions">
@@ -353,16 +403,17 @@ export default function CollectiveGroupPage() {
         {/* SISWA */}
         <div className="card form-control mt-2">
           <div className="section-header">
-            <div className="title">Data & Akun Siswa</div>
+            <div className="title">Data & Akun {terms.Student}</div>
             {hasAccounts && (
-              <LoadingButton className="btn edit" loading={downloading} onClick={download}>
+              <LoadingButton className="cbt-btn" loading={downloading} onClick={download}>
+                <FileSpreadsheet size={16} />
                 Unduh Akun (Excel)
               </LoadingButton>
             )}
           </div>
           {!hasAccounts && (
             <p className="form-hint">
-              Username & password siswa muncul di sini setelah pembayaran di-ACC admin.
+              Username & password {terms.student} muncul di sini setelah pembayaran di-ACC admin.
             </p>
           )}
           <div className="table-wrapper">
@@ -385,23 +436,61 @@ export default function CollectiveGroupPage() {
 
         {/* SISWA SUSULAN */}
         <div className="card form-control mt-2">
-          <div className="title">Tambah Siswa Susulan</div>
+          <div className="section-header">
+            <div className="title">Tambah {terms.Student}</div>
+            {showAddForm && (
+              <button type="button" className="cbt-btn" onClick={cancelAddition} disabled={adding}>
+                Batal
+              </button>
+            )}
+          </div>
           {!group.registrationOpen ? (
             <p className="form-hint">Pendaftaran lomba ini sudah ditutup.</p>
-          ) : !hasVerifiedPayment ? (
+          ) : initialRejected ? (
             <p className="form-hint">
-              Siswa susulan bisa ditambahkan setelah pembayaran pertama di-ACC admin.
+              Upload ulang bukti pembayaran awal dulu sebelum menambah {terms.student}.
             </p>
+          ) : !showAddForm ? (
+            // Ringkas dulu: info singkat + tombol untuk membuka form
+            <div className="add-student-collapsed">
+              <p className="form-hint">
+                Ada {terms.student} yang belum terdaftar? Tambahkan ke rombongan ini, dibayar
+                terpisah{" "}
+                <b>
+                  {formatRupiah(group.competition.price)} per {terms.student}
+                </b>
+                .
+              </p>
+              <button type="button" className="btn-create" onClick={() => setShowAddForm(true)}>
+                <UserPlus size={16} />
+                Tambah {terms.Student}
+              </button>
+            </div>
           ) : (
             <>
               <p className="form-hint">
-                Siswa susulan dibayar terpisah dengan harga normal{" "}
-                {formatRupiah(group.competition.price)} per siswa (tanpa diskon rombongan).
+                {terms.Student} tambahan masuk ke rombongan ini dan dibayar terpisah:{" "}
+                <b>
+                  {formatRupiah(group.competition.price)} per {terms.student}
+                </b>
+                .
               </p>
+              {/* Hanya untuk lomba yang punya diskon rombongan */}
+              {group.competition.discountEnabled && (
+                <div className="warn-note">
+                  <Info size={16} />
+                  <span>
+                    {terms.Student} tambahan <b>tidak mendapat diskon rombongan</b>. Diskon hanya
+                    berlaku untuk {terms.student} yang didaftarkan di pembayaran awal.
+                  </span>
+                </div>
+              )}
               <StudentListInput
                 students={newStudents}
                 onChange={setNewStudents}
                 showErrors={showAdditionErrors}
+                startNumber={group.students.length + 1}
+                noun={terms.student}
               />
               <div className="price-summary">
                 <div>
@@ -425,14 +514,10 @@ export default function CollectiveGroupPage() {
                 disabled={!canAddStudents}
                 onClick={submitAddition}
               >
-                Kirim Siswa Susulan
+                Kirim {terms.Student} Tambahan
               </LoadingButton>
             </>
           )}
-        </div>
-
-        <div className="mt-2">
-          <Link to={`/competition/${group.competition.id}`}>← Kembali ke detail lomba</Link>
         </div>
       </div>
 

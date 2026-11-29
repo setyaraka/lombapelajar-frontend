@@ -6,6 +6,8 @@ import { getCompetitions } from "../services/competition.service";
 import Pagination from "../components/Pagination";
 import RowsPerPage from "../components/RowsPerPage";
 import SearchableDropdown from "../components/SearchableDropdown";
+import TableStateRow from "../components/TableStateRow";
+import { Skeleton, SkeletonLines, TableSkeleton } from "../components/Skeleton";
 import { renderFormattedText } from "../helper/format";
 import { toLocalDatetimeInputValue, toLocalYMD } from "../helper/date";
 import DatePicker from "react-datepicker";
@@ -39,6 +41,9 @@ import {
   RefreshCw,
   CheckCircle2,
   Megaphone,
+  ChevronDown,
+  FileSpreadsheet,
+  LayoutDashboard,
 } from "lucide-react";
 
 type SubTab =
@@ -49,6 +54,17 @@ type SubTab =
   | "questions"
   | "monitoring"
   | "results";
+
+// "29 Nov 2026, 08.00" - jadwal ujian ditampilkan dalam WIB
+const formatScheduleTime = (value: string) =>
+  new Date(value).toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err && typeof err === "object" && "response" in err) {
@@ -89,27 +105,16 @@ function ExamPickerDropdown({
   );
 
   return (
-    <div style={{ position: "relative", zIndex: open ? 40 : 1 }}>
-      <div
+    <div className="cbt-exam-picker" style={{ position: "relative", zIndex: open ? 40 : 1 }}>
+      <button
+        type="button"
+        className={`searchable-dropdown-trigger${open ? " open" : ""}${selected ? " active" : ""}`}
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        style={{
-          padding: "0.5rem 1rem",
-          borderRadius: "8px",
-          border: "1px solid #cbd5e1",
-          fontSize: "0.95rem",
-          fontWeight: 600,
-          backgroundColor: "#fff",
-          cursor: "pointer",
-          display: "flex",
-          gap: "0.5rem",
-          alignItems: "center",
-          minWidth: "250px",
-          justifyContent: "space-between",
-        }}
       >
-        <span>{triggerLabel}</span>
-        <span style={{ fontSize: "0.75rem", color: "#64748b" }}>▼</span>
-      </div>
+        <span className="text">{triggerLabel}</span>
+        <ChevronDown size={16} className="chevron" />
+      </button>
 
       {open && (
         <div
@@ -229,19 +234,9 @@ export default function AdminCBT() {
         }}
       >
         {/* Navigation Tabs */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "nowrap",
-            overflowX: "auto",
-            gap: "0.35rem",
-            marginBottom: "2rem",
-            borderBottom: "1px solid #e2e8f0",
-            paddingBottom: "1rem",
-          }}
-        >
+        <div className="cbt-tabs" role="tablist">
           {[
-            { id: "dashboard", label: "Dashboard", icon: <Award size={18} /> },
+            { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={18} /> },
             { id: "stages", label: "Tahapan Kompetisi", icon: <Award size={18} /> },
             { id: "exams", label: "Jadwal & Ujian", icon: <Calendar size={18} /> },
             { id: "participants", label: "Manajemen Peserta", icon: <Users size={18} /> },
@@ -251,23 +246,11 @@ export default function AdminCBT() {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              className={activeTab === tab.id ? "active" : ""}
               onClick={() => setActiveTab(tab.id as SubTab)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-                whiteSpace: "nowrap",
-                gap: "0.4rem",
-                padding: "0.65rem 1rem",
-                borderRadius: "8px",
-                border: "none",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: "0.95rem",
-                backgroundColor: activeTab === tab.id ? "#2EC4B6" : "transparent",
-                color: activeTab === tab.id ? "#ffffff" : "#64748b",
-                transition: "all 0.2s ease",
-              }}
             >
               {tab.icon}
               {tab.label}
@@ -342,7 +325,19 @@ function DashboardView() {
     fetchDashboard();
   }, [fetchDashboard]);
 
-  if (loading && !data) return <div>Memuat data statistik...</div>;
+  if (loading && !data) {
+    return (
+      <div className="cbt-skeleton">
+        <Skeleton width={200} height={26} radius={10} />
+        <div className="cbt-stat-skeleton">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} height={104} radius={12} />
+          ))}
+        </div>
+        <TableSkeleton rows={4} columns={4} label="Memuat statistik" />
+      </div>
+    );
+  }
   if (!data) return <div>Data tidak tersedia.</div>;
 
   const cardStyle = {
@@ -414,151 +409,118 @@ function DashboardView() {
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
-          marginBottom: "1.5rem",
-        }}
-      >
-        <h3 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#0f172a", margin: 0 }}>
-          Statistik Jumlah Peserta Per Ujian
-        </h3>
+      <section className="cbt-exam-stats">
+        <div className="cbt-exam-stats-header">
+          <div>
+            <h3>Statistik Peserta per Ujian</h3>
+            <p>Jumlah peserta yang di-assign ke tiap ujian.</p>
+          </div>
+        </div>
 
-        {/* Filters */}
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          <input
-            type="text"
-            placeholder="Cari ujian / lomba..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              padding: "0.5rem 0.75rem",
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              fontSize: "0.875rem",
-              minWidth: "220px",
-            }}
-          />
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => {
-              setDateFilter(e.target.value);
-              setPage(1);
-            }}
-            style={{
-              padding: "0.5rem 0.75rem",
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              fontSize: "0.875rem",
-            }}
-          />
+        {/* Filter */}
+        <div className="cbt-exam-stats-toolbar">
+          <div className="search-field">
+            <Search size={18} />
+            <input
+              type="text"
+              placeholder="Cari ujian atau lomba..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="date-field">
+            <Calendar size={18} />
+            <DatePicker
+              selected={dateFilter ? new Date(`${dateFilter}T00:00:00`) : null}
+              onChange={(date: Date | null) => {
+                setDateFilter(date ? toLocalYMD(date) : "");
+                setPage(1);
+              }}
+              locale={localeId}
+              dateFormat="d MMMM yyyy"
+              placeholderText="Semua tanggal ujian"
+              isClearable
+              popperPlacement="bottom-end"
+            />
+          </div>
           {(search || dateFilter) && (
             <button
+              type="button"
+              className="reset-btn"
               onClick={() => {
                 setSearch("");
                 setDateFilter("");
                 setPage(1);
               }}
-              style={{
-                padding: "0.5rem 1rem",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                background: "#f1f5f9",
-                cursor: "pointer",
-                fontSize: "0.875rem",
-                fontWeight: 600,
-              }}
             >
+              <RefreshCw size={16} />
               Reset
             </button>
           )}
         </div>
-      </div>
 
-      {loading ? (
-        <div style={{ padding: "2rem 0", color: "#64748b" }}>Memperbarui daftar...</div>
-      ) : (
-        <>
-          <div
-            style={{
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
-              overflow: "hidden",
-              marginBottom: "1rem",
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-              <thead>
-                <tr style={{ backgroundColor: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                  <th style={{ padding: "1rem" }}>Nama Lomba (Olimpiade)</th>
-                  <th style={{ padding: "1rem" }}>Nama Ujian</th>
-                  <th style={{ padding: "1rem" }}>Jadwal Ujian</th>
-                  <th style={{ padding: "1rem", textAlign: "right" }}>Jumlah Peserta Di-assign</th>
-                </tr>
-              </thead>
-              <tbody>
-                {listData.map((item) => (
-                  <tr key={item.examId} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "1rem", fontWeight: 600, color: "#475569" }}>
+        <div className="cbt-exam-stats-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Lomba</th>
+                <th>Ujian</th>
+                <th>Jadwal</th>
+                <th className="num">Peserta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading || listData.length === 0 ? (
+                <TableStateRow
+                  colSpan={4}
+                  loading={loading}
+                  icon={BookOpen}
+                  title="Belum ada ujian"
+                  description="Ujian yang dibuat di menu Ujian akan muncul di sini beserta jumlah pesertanya."
+                  filtered={Boolean(debouncedSearch || dateFilter)}
+                />
+              ) : (
+                listData.map((item) => (
+                  <tr key={item.examId}>
+                    <td data-label="Lomba" className="competition">
                       {item.competitionTitle}
                     </td>
-                    <td style={{ padding: "1rem", fontWeight: 500 }}>
-                      {renderFormattedText(item.title)}
+                    <td data-label="Ujian">{renderFormattedText(item.title)}</td>
+                    <td data-label="Jadwal">
+                      <div className="schedule">
+                        <span>{formatScheduleTime(item.startAt)}</span>
+                        <span className="until">s/d {formatScheduleTime(item.endAt)}</span>
+                      </div>
                     </td>
-                    <td style={{ padding: "1rem", color: "#64748b", fontSize: "0.875rem" }}>
-                      {new Date(item.startAt).toLocaleString("id-ID")} s/d{" "}
-                      {new Date(item.endAt).toLocaleString("id-ID")}
-                    </td>
-                    <td
-                      style={{
-                        padding: "1rem",
-                        textAlign: "right",
-                        fontWeight: 700,
-                        color: "#2EC4B6",
-                      }}
-                    >
-                      {item.participants}
+                    <td data-label="Peserta" className="num">
+                      <span className="count-pill">
+                        <Users size={14} />
+                        {item.participants}
+                      </span>
                     </td>
                   </tr>
-                ))}
-                {listData.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ padding: "3rem", textAlign: "center", color: "#64748b" }}
-                    >
-                      Tidak ada data ujian aktif atau yang memenuhi kriteria pencarian.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-          <div className="table-footer" style={{ marginTop: "1rem" }}>
+        <div className="table-footer">
+          <div></div>
+          {listMeta && listMeta.totalPages > 1 ? (
+            <Pagination page={page} totalPages={listMeta.totalPages} onChange={setPage} />
+          ) : (
             <div></div>
-
-            {listMeta && listMeta.totalPages > 1 ? (
-              <Pagination page={page} totalPages={listMeta.totalPages} onChange={setPage} />
-            ) : (
-              <div></div>
-            )}
-
-            <RowsPerPage
-              value={perPage}
-              onChange={(v) => {
-                setPage(1);
-                setPerPage(v);
-              }}
-            />
-          </div>
-        </>
-      )}
+          )}
+          <RowsPerPage
+            value={perPage}
+            onChange={(v) => {
+              setPage(1);
+              setPerPage(v);
+            }}
+          />
+        </div>
+      </section>
     </div>
   );
 }
@@ -635,7 +597,7 @@ function StagesView() {
     }
   };
 
-  if (loading) return <div>Memuat data tahapan...</div>;
+  if (loading) return <TableSkeleton rows={4} columns={5} label="Memuat data tahapan" />;
 
   return (
     <div>
@@ -651,21 +613,10 @@ function StagesView() {
           Manajemen Tahapan Kompetisi
         </h2>
         <button
+          className="btn-create"
           onClick={() => {
             setFormData({ id: "", name: "", description: "", position: 0, isActive: true });
             setShowModal(true);
-          }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            backgroundColor: "#2EC4B6",
-            color: "#fff",
-            border: "none",
-            padding: "0.6rem 1.2rem",
-            borderRadius: "8px",
-            cursor: "pointer",
-            fontWeight: 600,
           }}
         >
           <Plus size={16} /> Tambah Tahapan
@@ -684,6 +635,14 @@ function StagesView() {
             </tr>
           </thead>
           <tbody>
+            {stages.length === 0 && (
+              <TableStateRow
+                colSpan={5}
+                icon={Award}
+                title="Belum ada tahapan"
+                description="Buat tahapan seperti Penyisihan, Semifinal, dan Final. Ujian nanti dikelompokkan per tahapan."
+              />
+            )}
             {stages.map((stage) => (
               <tr key={stage.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                 <td style={{ padding: "1rem" }}>{stage.position}</td>
@@ -1118,6 +1077,7 @@ function ExamsView() {
             />
           </div>
           <button
+            className="btn-create"
             onClick={() => {
               setFormData({
                 id: "",
@@ -1139,29 +1099,6 @@ function ExamsView() {
               setShowCompDropdown(false);
               setShowModal(true);
             }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: "#2EC4B6",
-              color: "#fff",
-              border: "none",
-              padding: "0.6rem 1.4rem",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "0.9rem",
-              transition: "all 0.2s ease",
-              boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "#27a79b";
-              e.currentTarget.style.transform = "translateY(-1px)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "#2EC4B6";
-              e.currentTarget.style.transform = "translateY(0)";
-            }}
           >
             <Plus size={16} /> Buat Ujian
           </button>
@@ -1169,7 +1106,7 @@ function ExamsView() {
       </div>
 
       {loading ? (
-        <div>Memuat data ujian...</div>
+        <TableSkeleton rows={5} columns={7} label="Memuat data ujian" />
       ) : (
         <>
           <div
@@ -1193,6 +1130,15 @@ function ExamsView() {
                 </tr>
               </thead>
               <tbody>
+                {exams.length === 0 && (
+                  <TableStateRow
+                    colSpan={7}
+                    icon={Calendar}
+                    title="Belum ada ujian"
+                    description="Klik “Buat Ujian” untuk menjadwalkan ujian pertama."
+                    filtered={Boolean(search)}
+                  />
+                )}
                 {exams.map((exam) => {
                   const start = new Date(exam.startAt);
                   const formattedDate = start.toLocaleDateString("id-ID", {
@@ -1468,7 +1414,7 @@ function ExamsView() {
                   <span style={{ color: selectedCompTitle ? "#0f172a" : "#94a3b8" }}>
                     {selectedCompTitle || "-- Pilih Kompetisi (Opsional) --"}
                   </span>
-                  <span style={{ fontSize: "0.75rem", color: "#64748b" }}>▼</span>
+                  <ChevronDown size={16} color="#64748b" />
                 </div>
 
                 {showCompDropdown && (
@@ -2027,6 +1973,7 @@ function ParticipantsView() {
         <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0f172a" }}>Manajemen Peserta</h2>
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <button
+            className={`btn-create${assignData.participantIds.length === 0 ? " is-muted" : ""}`}
             onClick={() => {
               // Peserta yang sudah dicentang (via checkbox "Pilih" di tabel)
               // dipertahankan di sini - dulu di-reset ke [] setiap tombol ini
@@ -2048,28 +1995,6 @@ function ParticipantsView() {
               }));
               setShowAssignModal(true);
             }}
-            style={{
-              backgroundColor: assignData.participantIds.length === 0 ? "#93c5fd" : "#3b82f6",
-              color: "#fff",
-              border: "none",
-              padding: "0.6rem 1.4rem",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "0.9rem",
-              transition: "all 0.2s ease",
-              boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-            }}
-            onMouseEnter={(e) => {
-              if (assignData.participantIds.length === 0) return;
-              e.currentTarget.style.backgroundColor = "#2563eb";
-              e.currentTarget.style.transform = "translateY(-1px)";
-            }}
-            onMouseLeave={(e) => {
-              if (assignData.participantIds.length === 0) return;
-              e.currentTarget.style.backgroundColor = "#3b82f6";
-              e.currentTarget.style.transform = "translateY(0)";
-            }}
             title={
               assignData.participantIds.length === 0
                 ? "Pilih minimal satu peserta di tabel terlebih dahulu"
@@ -2080,6 +2005,7 @@ function ParticipantsView() {
           </button>
           {SHOW_ADD_DELETE_PARTICIPANT && (
             <button
+              className="btn-create"
               onClick={() => {
                 setFormData({
                   id: "",
@@ -2090,29 +2016,6 @@ function ParticipantsView() {
                   isActive: true,
                 });
                 setShowModal(true);
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                backgroundColor: "#2EC4B6",
-                color: "#fff",
-                border: "none",
-                padding: "0.6rem 1.4rem",
-                borderRadius: "8px",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: "0.9rem",
-                transition: "all 0.2s ease",
-                boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "#27a79b";
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "#2EC4B6";
-                e.currentTarget.style.transform = "translateY(0)";
               }}
             >
               <Plus size={16} /> Tambah Peserta
@@ -2198,7 +2101,7 @@ function ParticipantsView() {
       </div>
 
       {loading ? (
-        <div>Memuat data peserta...</div>
+        <TableSkeleton rows={5} columns={8} label="Memuat data peserta" />
       ) : (
         <>
           <div
@@ -2231,6 +2134,15 @@ function ParticipantsView() {
                 </tr>
               </thead>
               <tbody>
+                {participants.length === 0 && (
+                  <TableStateRow
+                    colSpan={8}
+                    icon={Users}
+                    title="Belum ada peserta"
+                    description="Peserta yang pendaftarannya sudah di-ACC akan muncul di sini untuk di-assign ke ujian."
+                    filtered={Boolean(search || competitionFilter || stageFilter || assignedFilter)}
+                  />
+                )}
                 {participants.map((p) => (
                   <tr key={p.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "1rem" }}>
@@ -2584,24 +2496,13 @@ function ParticipantsView() {
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                     Pilih Ujian Target
                   </label>
-                  <select
+                  <SearchableDropdown
+                    placeholder="Pilih ujian"
+                    searchPlaceholder="Cari ujian..."
                     value={assignData.examId}
-                    onChange={(e) => setAssignData({ ...assignData, examId: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                    }}
-                    required
-                  >
-                    <option value="">-- Pilih Ujian --</option>
-                    {exams.map((exam) => (
-                      <option key={exam.id} value={exam.id}>
-                        {exam.title}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setAssignData({ ...assignData, examId: v })}
+                    options={exams.map((exam) => ({ value: exam.id, label: exam.title }))}
+                  />
                 </div>
               ) : (
                 <>
@@ -2677,26 +2578,12 @@ function ParticipantsView() {
                   <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
                     Pilih Tahapan Ujian Sumber
                   </label>
-                  <select
+                  <SearchableDropdown
+                    placeholder="Pilih tahap sumber"
                     value={assignData.sourceStageId}
-                    onChange={(e) =>
-                      setAssignData({ ...assignData, sourceStageId: e.target.value })
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                    }}
-                    required
-                  >
-                    <option value="">-- Pilih Tahap Sumber --</option>
-                    {stages.map((stage) => (
-                      <option key={stage.id} value={stage.id}>
-                        {stage.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setAssignData({ ...assignData, sourceStageId: v })}
+                    options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
+                  />
                 </div>
               )}
 
@@ -2752,6 +2639,8 @@ function QuestionsView() {
   const [selectedExamId, setSelectedExamId] = useState("");
   const [questions, setQuestions] = useState<CBTQuestion[]>([]);
   const [loading, setLoading] = useState(false);
+  // Daftar ujian pertama kali dimuat (ujian pertama lalu dipilih otomatis)
+  const [examsLoading, setExamsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
   // States for searchable paginated exam selector in Bank Soal
@@ -2806,6 +2695,8 @@ function QuestionsView() {
       }
     } catch {
       /* ignore */
+    } finally {
+      setExamsLoading(false);
     }
   };
 
@@ -2955,27 +2846,19 @@ function QuestionsView() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
           <h2 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#0f172a" }}>Bank Soal</h2>
-          <div style={{ position: "relative", zIndex: showExamDropdown ? 40 : 1 }}>
-            <div
+          <div
+            className="cbt-exam-picker"
+            style={{ position: "relative", zIndex: showExamDropdown ? 40 : 1 }}
+          >
+            <button
+              type="button"
+              className={`searchable-dropdown-trigger${showExamDropdown ? " open" : ""}${selectedExamTitle ? " active" : ""}`}
+              aria-expanded={showExamDropdown}
               onClick={() => setShowExamDropdown(!showExamDropdown)}
-              style={{
-                padding: "0.5rem 1rem",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "0.95rem",
-                fontWeight: 600,
-                backgroundColor: "#fff",
-                cursor: "pointer",
-                display: "flex",
-                gap: "0.5rem",
-                alignItems: "center",
-                minWidth: "250px",
-                justifyContent: "space-between",
-              }}
             >
-              <span>{selectedExamTitle || "-- Pilih Ujian --"}</span>
-              <span style={{ fontSize: "0.75rem", color: "#64748b" }}>▼</span>
-            </div>
+              <span className="text">{selectedExamTitle || "Pilih ujian"}</span>
+              <ChevronDown size={16} className="chevron" />
+            </button>
 
             {showExamDropdown && (
               <div
@@ -3115,6 +2998,7 @@ function QuestionsView() {
         </div>
         {selectedExamId && (
           <button
+            className="btn-create"
             onClick={() => {
               setFormData({
                 id: "",
@@ -3131,26 +3015,14 @@ function QuestionsView() {
               });
               setShowModal(true);
             }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: "#2EC4B6",
-              color: "#fff",
-              border: "none",
-              padding: "0.6rem 1.2rem",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
           >
             <Plus size={16} /> Tambah Soal
           </button>
         )}
       </div>
 
-      {loading ? (
-        <div>Memuat daftar soal...</div>
+      {loading || examsLoading ? (
+        <SkeletonLines lines={5} label="Memuat daftar soal" />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
           {questions.map((q, idx) => (
@@ -3294,16 +3166,21 @@ function QuestionsView() {
           ))}
 
           {questions.length === 0 && (
-            <div
-              style={{
-                padding: "3rem",
-                textAlign: "center",
-                color: "#94a3b8",
-                border: "2px dashed #e2e8f0",
-                borderRadius: "12px",
-              }}
-            >
-              Belum ada soal pada ujian ini. Silakan tambah soal baru.
+            <div className="empty-state cbt-empty">
+              <span className="icon">
+                <BookOpen size={22} />
+              </span>
+              {selectedExamId ? (
+                <>
+                  <b>Belum ada soal</b>
+                  <span>Klik “Tambah Soal” untuk membuat soal pertama ujian ini.</span>
+                </>
+              ) : (
+                <>
+                  <b>Pilih ujian dulu</b>
+                  <span>Pilih ujian di atas untuk melihat dan mengelola soalnya.</span>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -3543,6 +3420,9 @@ function MonitoringView() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  // Skeleton hanya saat pertama kali / ganti ujian / ganti halaman, bukan
+  // setiap polling 5 detik (supaya tabel tidak berkedip).
+  const [loading, setLoading] = useState(true);
 
   const fetchExams = useCallback(async () => {
     try {
@@ -3564,24 +3444,27 @@ function MonitoringView() {
       setMeta(res.meta);
     } catch {
       /* ignore */
+    } finally {
+      setLoading(false);
     }
   }, [selectedExamId, page, perPage]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchExams();
   }, [fetchExams]);
 
   // Ganti ujian yang dipantau -> kembali ke halaman 1, supaya tidak nyangkut
   // di halaman yang mungkin tidak ada di data ujian barunya.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPage(1);
   }, [selectedExamId]);
 
+  useEffect(() => {
+    setLoading(true);
+  }, [selectedExamId, page, perPage]);
+
   // Poll monitoring data every 5 seconds
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMonitoring();
     const interval = setInterval(fetchMonitoring, 5000);
     return () => clearInterval(interval);
@@ -3663,49 +3546,54 @@ function MonitoringView() {
             </tr>
           </thead>
           <tbody>
-            {monitoringData.map((row) => {
-              const statusStyle = getStatusColor(row.status);
-              return (
-                <tr key={row.assignmentId} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: "1rem", fontWeight: 600 }}>
-                    {row.participant.participantNumber}
-                  </td>
-                  <td style={{ padding: "1rem" }}>{row.participant.name}</td>
-                  <td style={{ padding: "1rem" }}>{row.exam.title}</td>
-                  <td style={{ padding: "1rem", color: "#64748b" }}>
-                    {row.competitionTitle || "-"}
-                  </td>
-                  <td style={{ padding: "1rem" }}>
-                    <span
-                      style={{
-                        padding: "0.25rem 0.6rem",
-                        borderRadius: "9999px",
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        backgroundColor: statusStyle.bg,
-                        color: statusStyle.text,
-                      }}
-                    >
-                      {row.status}
-                    </span>
-                  </td>
-                  <td style={{ padding: "1rem", fontFamily: "monospace", fontWeight: 700 }}>
-                    {row.status === "In Progress" || row.status === "Disconnected"
-                      ? formatRemainingTime(row.remainingMs)
-                      : "-"}
-                  </td>
-                  <td style={{ padding: "1rem", fontWeight: 600 }}>
-                    {row.status !== "Waiting" ? `${row.answeredCount} Terjawab` : "-"}
-                  </td>
-                </tr>
-              );
-            })}
-            {monitoringData.length === 0 && (
-              <tr>
-                <td colSpan={7} style={{ padding: "2rem", textAlign: "center", color: "#64748b" }}>
-                  Tidak ada peserta yang di-assign untuk dipantau.
-                </td>
-              </tr>
+            {loading && (
+              <TableStateRow colSpan={7} loading title="" loadingText="Memuat data monitoring" />
+            )}
+            {!loading &&
+              monitoringData.map((row) => {
+                const statusStyle = getStatusColor(row.status);
+                return (
+                  <tr key={row.assignmentId} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <td style={{ padding: "1rem", fontWeight: 600 }}>
+                      {row.participant.participantNumber}
+                    </td>
+                    <td style={{ padding: "1rem" }}>{row.participant.name}</td>
+                    <td style={{ padding: "1rem" }}>{row.exam.title}</td>
+                    <td style={{ padding: "1rem", color: "#64748b" }}>
+                      {row.competitionTitle || "-"}
+                    </td>
+                    <td style={{ padding: "1rem" }}>
+                      <span
+                        style={{
+                          padding: "0.25rem 0.6rem",
+                          borderRadius: "9999px",
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                          backgroundColor: statusStyle.bg,
+                          color: statusStyle.text,
+                        }}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: "1rem", fontFamily: "monospace", fontWeight: 700 }}>
+                      {row.status === "In Progress" || row.status === "Disconnected"
+                        ? formatRemainingTime(row.remainingMs)
+                        : "-"}
+                    </td>
+                    <td style={{ padding: "1rem", fontWeight: 600 }}>
+                      {row.status !== "Waiting" ? `${row.answeredCount} Terjawab` : "-"}
+                    </td>
+                  </tr>
+                );
+              })}
+            {!loading && monitoringData.length === 0 && (
+              <TableStateRow
+                colSpan={7}
+                icon={Play}
+                title="Belum ada peserta untuk dipantau"
+                description="Peserta yang sudah di-assign ke ujian akan tampil di sini beserta progresnya."
+              />
             )}
           </tbody>
         </table>
@@ -3740,6 +3628,8 @@ function ResultsView() {
   const [exams, setExams] = useState<CBTExam[]>([]);
   const [selectedExamId, setSelectedExamId] = useState("");
   const [loading, setLoading] = useState(false);
+  // Daftar ujian untuk pilihan di atas belum selesai dimuat
+  const [examsLoading, setExamsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -3787,6 +3677,8 @@ function ResultsView() {
       setExams(res.data);
     } catch {
       /* ignore */
+    } finally {
+      setExamsLoading(false);
     }
   };
 
@@ -3990,6 +3882,7 @@ function ResultsView() {
         </h2>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
           <button
+            className="cbt-btn"
             onClick={handleRecomputeRanking}
             disabled={!selectedStageId || rankingLoading}
             title={
@@ -3997,59 +3890,18 @@ function ResultsView() {
                 ? "Pilih ujian yang tergabung ke sebuah tahapan (stage) dulu"
                 : "Hitung ulang ranking untuk semua ujian pada tahapan ini"
             }
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: !selectedStageId ? "#e2e8f0" : "#f59e0b",
-              color: !selectedStageId ? "#94a3b8" : "#fff",
-              border: "none",
-              padding: "0.6rem 1.2rem",
-              borderRadius: "8px",
-              cursor: !selectedStageId || rankingLoading ? "not-allowed" : "pointer",
-              fontWeight: 600,
-            }}
           >
             <Award size={16} /> {rankingLoading ? "Menghitung..." : "Hitung Ranking"}
           </button>
-          <button
-            onClick={handleExport}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: "#10b981",
-              color: "#fff",
-              border: "none",
-              padding: "0.6rem 1.2rem",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
-          >
-            {/* Catatan: tombol ini memanggil endpoint Excel (.xlsx), bukan
-                CSV — labelnya sudah begini dari sebelum perubahan ini,
-                belum diganti supaya diff tetap fokus ke penambahan PDF. */}
-            <FileDown size={16} /> Export ke CSV
+          <button className="cbt-btn" onClick={handleExport}>
+            {/* Endpoint-nya menghasilkan Excel (.xlsx) */}
+            <FileSpreadsheet size={16} /> Export Excel
           </button>
-          <button
-            onClick={handleExportPdf}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: "#ef4444",
-              color: "#fff",
-              border: "none",
-              padding: "0.6rem 1.2rem",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
-          >
+          <button className="cbt-btn" onClick={handleExportPdf}>
             <FileDown size={16} /> Export PDF
           </button>
           <button
+            className="btn-create"
             onClick={() => setPublishOpen(true)}
             disabled={!selectedStageId || !selectedCompetitionId}
             title={
@@ -4059,18 +3911,6 @@ function ResultsView() {
                   ? "Ujian ini belum terhubung ke kompetisi manapun"
                   : "Publish pengumuman hasil ke peserta"
             }
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              backgroundColor: !selectedStageId || !selectedCompetitionId ? "#e2e8f0" : "#0f172a",
-              color: !selectedStageId || !selectedCompetitionId ? "#94a3b8" : "#fff",
-              border: "none",
-              padding: "0.6rem 1.2rem",
-              borderRadius: "8px",
-              cursor: !selectedStageId || !selectedCompetitionId ? "not-allowed" : "pointer",
-              fontWeight: 600,
-            }}
           >
             <Megaphone size={16} /> Publish Pengumuman
           </button>
@@ -4128,20 +3968,18 @@ function ResultsView() {
         )}
       </div>
 
-      {!selectedExamId ? (
-        <div
-          style={{
-            border: "1px solid #e2e8f0",
-            borderRadius: "12px",
-            padding: "3rem 2rem",
-            textAlign: "center",
-            color: "#64748b",
-          }}
-        >
-          Pilih salah satu ujian/lomba di atas untuk melihat hasil ujiannya.
+      {examsLoading ? (
+        <TableSkeleton rows={5} columns={8} label="Memuat data hasil ujian" />
+      ) : !selectedExamId ? (
+        <div className="empty-state cbt-empty">
+          <span className="icon">
+            <FileDown size={22} />
+          </span>
+          <b>Pilih ujian dulu</b>
+          <span>Pilih ujian di atas untuk melihat hasil, menghitung ranking, dan export.</span>
         </div>
       ) : loading ? (
-        <div>Memuat data hasil ujian...</div>
+        <TableSkeleton rows={5} columns={8} label="Memuat data hasil ujian" />
       ) : (
         <>
           <div style={{ border: "1px solid #e2e8f0", borderRadius: "12px", overflow: "hidden" }}>
@@ -4227,14 +4065,12 @@ function ResultsView() {
                   </tr>
                 ))}
                 {results.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={11}
-                      style={{ padding: "2rem", textAlign: "center", color: "#64748b" }}
-                    >
-                      Belum ada hasil ujian yang tersedia.
-                    </td>
-                  </tr>
+                  <TableStateRow
+                    colSpan={10}
+                    icon={FileDown}
+                    title="Belum ada hasil ujian"
+                    description="Hasil muncul setelah peserta menyelesaikan ujian ini."
+                  />
                 )}
               </tbody>
             </table>
@@ -4296,7 +4132,7 @@ function ResultsView() {
             </p>
 
             {essayLoading ? (
-              <div>Memuat jawaban esai...</div>
+              <SkeletonLines lines={4} label="Memuat jawaban esai" />
             ) : essayAnswers.length === 0 ? (
               <div style={{ color: "#64748b" }}>Ujian ini tidak punya soal esai.</div>
             ) : (

@@ -35,3 +35,15 @@ export const toLocalDatetimeInputValue = (date: Date) => {
   const minutes = String(date.getMinutes()).padStart(2, "0");
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
+
+// Tanggal + jam dalam WIB, mis. "29 Nov 2026, 14.05". Dipakai untuk waktu
+// upload bukti bayar (individu & kolektif) supaya formatnya seragam.
+export const formatDateTimeWIB = (date: string) =>
+  new Date(date).toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });

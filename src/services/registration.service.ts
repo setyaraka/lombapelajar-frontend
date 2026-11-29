@@ -4,6 +4,8 @@ export type CreateRegistrationPayload = {
   level: string;
   mentorName: string;
   fileKey: string;
+  // Hanya untuk akun yang belum punya nama sekolah (disimpan ke akun)
+  school?: string;
 };
 
 export const createRegistration = async (

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { Inbox, LoaderCircle, SearchX } from "lucide-react";
+import { Inbox, SearchX } from "lucide-react";
+import { Skeleton } from "./Skeleton";
 
 type Props = {
   colSpan: number;
@@ -25,23 +26,35 @@ export default function TableStateRow({
   filtered,
   icon: Icon = Inbox,
 }: Props) {
+  // Loading: baris-baris skeleton seukuran tabel (bukan spinner), supaya
+  // konsisten dengan skeleton di halaman lain.
+  if (loading) {
+    return (
+      <>
+        {Array.from({ length: 5 }, (_, r) => (
+          <tr key={r} className="table-skeleton-tr" aria-hidden={r > 0}>
+            {Array.from({ length: colSpan }, (_, c) => (
+              <td key={c}>
+                <Skeleton width={`${55 + ((r * 7 + c * 13) % 40)}%`} height={14} />
+                {r === 0 && c === 0 && <span className="sr-only">{loadingText}</span>}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </>
+    );
+  }
+
   return (
     <tr className="table-state-row">
       <td colSpan={colSpan}>
-        {loading ? (
-          <div className="table-state loading">
-            <LoaderCircle size={20} className="spin" />
-            <span>{loadingText}</span>
-          </div>
-        ) : (
-          <div className="table-state">
-            <span className="icon">{filtered ? <SearchX size={22} /> : <Icon size={22} />}</span>
-            <b>{filtered ? "Data tidak ditemukan" : title}</b>
-            <span>
-              {filtered ? "Coba ubah kata kunci pencarian atau filter yang dipilih." : description}
-            </span>
-          </div>
-        )}
+        <div className="table-state">
+          <span className="icon">{filtered ? <SearchX size={22} /> : <Icon size={22} />}</span>
+          <b>{filtered ? "Data tidak ditemukan" : title}</b>
+          <span>
+            {filtered ? "Coba ubah kata kunci pencarian atau filter yang dipilih." : description}
+          </span>
+        </div>
       </td>
     </tr>
   );

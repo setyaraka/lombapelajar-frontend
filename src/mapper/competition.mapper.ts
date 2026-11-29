@@ -35,6 +35,7 @@ export function toCompetitionCardVM(api: CompetitionListItemDTO): CompetitionCar
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "Asia/Jakarta",
     }),
     // Diteruskan apa adanya (bisa null) - CompetitionCard.tsx sudah punya
     // fallback ke gambar lokal /default-poster.png sendiri. Jangan isi

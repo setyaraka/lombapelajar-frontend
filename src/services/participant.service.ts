@@ -10,6 +10,11 @@ export const getParticipants = async (params: {
   return res.data;
 };
 
-export const updateParticipantStatus = async (id: string, status: string) => {
-  await api.patch(`/admin/participants/${id}/status`, { status });
+export const updateParticipantStatus = async (
+  id: string,
+  status: string,
+  // Wajib saat status REJECTED
+  rejectionReason?: string
+) => {
+  await api.patch(`/admin/participants/${id}/status`, { status, rejectionReason });
 };

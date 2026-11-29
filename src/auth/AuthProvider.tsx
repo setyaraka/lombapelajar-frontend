@@ -45,12 +45,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return res.data.user;
   };
 
+  const updateUser = (data: Partial<User>) =>
+    setUser((prev) => (prev ? { ...prev, ...data } : prev));
+
   const logout = () => {
     localStorage.removeItem("token");
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, logout, loading, updateUser }}>
+      {children}
+    </AuthContext.Provider>
   );
 };

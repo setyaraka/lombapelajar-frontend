@@ -77,7 +77,7 @@ export default function CompetitionParticipantsModal({
                 <tr>
                   <th className="col-no">No</th>
                   <th>Nama</th>
-                  <th>Sekolah</th>
+                  <th>Sekolah/Kampus</th>
                   <th className="col-status">Status</th>
                 </tr>
               </thead>
@@ -98,7 +98,7 @@ export default function CompetitionParticipantsModal({
                         {(page - 1) * perPage + i + 1}
                       </td>
                       <td data-label="Nama">{p.name}</td>
-                      <td data-label="Sekolah">{p.school || "-"}</td>
+                      <td data-label="Sekolah/Kampus">{p.school || "-"}</td>
                       <td className="col-status" data-label="Status">
                         <span className={`badge ${p.status}`}>
                           {STATUS_LABEL[p.status] ?? p.status}
