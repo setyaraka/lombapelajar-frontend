@@ -78,7 +78,8 @@ export interface CBTParticipant {
   userId?: string | null;
   stageId?: string | null;
   name: string;
-  email: string;
+  // Null untuk akun siswa dari pendaftaran kolektif (login pakai username)
+  email: string | null;
   participantNumber: string;
   isActive: boolean;
   createdAt: string;

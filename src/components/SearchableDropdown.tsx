@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { ChevronDown } from "lucide-react";
 
 // Dropdown generik bergaya sama dengan dropdown ujian di Bank Soal/Monitoring
 // (klik untuk buka, ada pencarian, list bisa di-scroll, tertutup otomatis
@@ -40,28 +41,20 @@ export default function SearchableDropdown({
   const filtered = options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div ref={containerRef} style={{ position: "relative", zIndex: open ? 40 : 1 }}>
-      <div
+    <div
+      ref={containerRef}
+      className="searchable-dropdown"
+      style={{ position: "relative", zIndex: open ? 40 : 1 }}
+    >
+      <button
+        type="button"
+        className={`searchable-dropdown-trigger${open ? " open" : ""}${value ? " active" : ""}`}
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        style={{
-          padding: "0.55rem 0.9rem",
-          borderRadius: "8px",
-          border: "1px solid #cbd5e1",
-          fontSize: "0.85rem",
-          fontWeight: 600,
-          backgroundColor: "#fff",
-          cursor: "pointer",
-          display: "flex",
-          gap: "0.5rem",
-          alignItems: "center",
-          minWidth: "200px",
-          justifyContent: "space-between",
-          color: "#0f172a",
-        }}
       >
-        <span>{triggerLabel}</span>
-        <span style={{ fontSize: "0.7rem", color: "#64748b" }}>▼</span>
-      </div>
+        <span className="text">{triggerLabel}</span>
+        <ChevronDown size={16} className="chevron" />
+      </button>
 
       {open && (
         <div

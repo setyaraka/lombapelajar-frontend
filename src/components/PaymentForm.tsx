@@ -1,6 +1,6 @@
-import imageCompression from "browser-image-compression";
-import type { RegisterForm } from "../pages/RegisterCompetition";
+import type { ReactNode } from "react";
 import LoadingButton from "./LoadingButton";
+import ProofFileInput from "./ProofFileInput";
 export type CompetitionPaymentInfo = {
   title: string;
   price: number;
@@ -11,16 +11,22 @@ export type CompetitionPaymentInfo = {
 };
 
 export default function PaymentForm({
-  form,
   competition,
-  updateForm,
+  totalAmount,
+  priceDetail,
+  proofFile,
+  onProofChange,
   back,
   submit,
   loading,
 }: {
-  form: RegisterForm;
   competition: CompetitionPaymentInfo | null;
-  updateForm: (d: Partial<RegisterForm>) => void;
+  // Total yang harus dibayar (individu = harga lomba, kolektif = harga x siswa - diskon)
+  totalAmount: number;
+  // Rincian biaya opsional (mis. jumlah siswa & diskon)
+  priceDetail?: ReactNode;
+  proofFile: File | null | undefined;
+  onProofChange: (file: File) => void;
   back: () => void;
   submit: () => void;
   loading: boolean;
@@ -69,10 +75,9 @@ export default function PaymentForm({
             </div>
 
             <div style={{ marginTop: 15, paddingTop: 15, borderTop: "1px dashed #ddd" }}>
+              {priceDetail}
               Total Biaya:{" "}
-              <b style={{ color: "var(--primary)", fontSize: 18 }}>
-                {formatRupiah(competition.price)}
-              </b>
+              <b style={{ color: "var(--primary)", fontSize: 18 }}>{formatRupiah(totalAmount)}</b>
             </div>
           </>
         ) : (
@@ -82,33 +87,7 @@ export default function PaymentForm({
 
       {/* UPLOAD */}
       <label>Upload Bukti Pembayaran</label>
-      <div className="upload">
-        <input
-          type="file"
-          accept="image/*"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-
-            try {
-              const compressed = await imageCompression(file, {
-                maxSizeMB: 1,
-                maxWidthOrHeight: 1280,
-                useWebWorker: true,
-              });
-              updateForm({ paymentProof: compressed });
-            } catch {
-              updateForm({ paymentProof: file });
-            }
-          }}
-        />
-
-        {form.paymentProof && <div className="file-selected">{form.paymentProof.name}</div>}
-
-        <div style={{ fontSize: 13, color: "#777", marginTop: 8 }}>
-          Format JPG/PNG, maksimal 1MB
-        </div>
-      </div>
+      <ProofFileInput file={proofFile} onChange={onProofChange} />
 
       <div className="competitions-footer mt-2">
         <button type="button" className="btn secondary" onClick={back}>
@@ -119,7 +98,7 @@ export default function PaymentForm({
           type="button"
           loading={loading}
           className="btn edit"
-          disabled={!form.paymentProof || !competition}
+          disabled={!proofFile || !competition}
           onClick={submit}
         >
           Kirim Pendaftaran

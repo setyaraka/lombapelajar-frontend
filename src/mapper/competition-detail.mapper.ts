@@ -1,4 +1,6 @@
 import type { ExamScheduleItem } from "../services/exam.service";
+import type { DiscountType } from "../services/competition.service";
+import { describeDiscount } from "../helper/pricing";
 
 export type CompetitionDetailVM = {
   id: string;
@@ -13,6 +15,12 @@ export type CompetitionDetailVM = {
   juknis?: string;
   timeline: { title: string; date: string }[];
   registrationStatus: string | null;
+  // Id registrasi individu milik user yang login (untuk upload ulang bukti)
+  registrationId: string | null;
+  // Pendaftaran masih dibuka (belum lewat deadline)
+  registrationOpen: boolean;
+  // Keterangan diskon rombongan, null kalau tidak ada
+  discountInfo: string | null;
   creationFile: string | null;
   qris: string | null;
   whatsapp?: string | null;
@@ -47,6 +55,11 @@ export type CompetitionDetailDTO = {
   timelines: CompetitionTimelineDTO[];
   juknis?: string;
   registrationStatus: string | null;
+  registrations?: { id: string }[];
+  discountEnabled: boolean;
+  discountMinStudents: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
   creationFile: string | null;
   qris: string | null;
   whatsapp?: string | null;
@@ -78,6 +91,9 @@ export function toCompetitionDetailVM(api: CompetitionDetailDTO): CompetitionDet
       date: `${formatDate(t.startDate)} - ${formatDate(t.endDate)}`,
     })),
     registrationStatus: api.registrationStatus,
+    registrationId: api.registrations?.[0]?.id ?? null,
+    registrationOpen: new Date(api.deadline) >= new Date(),
+    discountInfo: describeDiscount(api),
     creationFile: api.creationFile,
     qris: api.qris,
   };

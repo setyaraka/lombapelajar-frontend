@@ -1,10 +1,13 @@
+import { Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Pagination from "../Pagination";
 import RowsPerPage from "../RowsPerPage";
+import TableStateRow from "../TableStateRow";
 import PaymentProofModal from "../PaymentProofModal";
 import type { ProofData } from "../PaymentProofModal";
 import { getParticipants, updateParticipantStatus } from "../../services/participant.service";
 import SearchableDropdown from "../SearchableDropdown";
+import CollectiveDetailModal from "./CollectiveDetailModal";
 // import type { CreationData } from "../CreationModal";
 // import CreationModal from "../CreationModal";
 
@@ -13,8 +16,15 @@ type Status = "PENDING" | "VERIFIED" | "REJECTED";
 type Participant = {
   id: string;
   name: string;
+  username: string;
   school: string;
+  level: string | null;
+  mentorName: string | null;
   competition: string;
+  // Siswa dari pendaftaran kolektif: pembayaran diverifikasi per rombongan
+  registrationType: "individual" | "collective";
+  collectiveGroupId: string | null;
+  registrantName: string | null;
   status: Status;
   proofUrl?: string;
   uploadedAt?: string;
@@ -33,6 +43,7 @@ export default function ParticipantsTab() {
 
   const [proof, setProof] = useState<ProofData | null>(null);
   const [open, setOpen] = useState(false);
+  const [collectiveGroupId, setCollectiveGroupId] = useState<string | null>(null);
 
   const [stats, setStats] = useState({
     pending: 0,
@@ -89,10 +100,15 @@ export default function ParticipantsTab() {
         onClose={() => setOpen(false)}
         changeStatus={changeStatus}
       />
+      <CollectiveDetailModal
+        groupId={collectiveGroupId}
+        onClose={() => setCollectiveGroupId(null)}
+        onChanged={loadParticipants}
+      />
       {/* <CreationModal open={openCreation} data={creation} onClose={() => setOpenCreation(false)} /> */}
 
-      <div className="admin-page">
-        <div className="container">
+      <div className="admin-tab-panel">
+        <div>
           {/* ===== STATS ===== */}
           <div className="admin-stats">
             <div className="stat pending">
@@ -156,7 +172,10 @@ export default function ParticipantsTab() {
                 <tr>
                   <th>Nama</th>
                   <th>Sekolah</th>
+                  <th>Jenjang</th>
+                  <th>Pembimbing</th>
                   <th>Lomba</th>
+                  <th>Jenis</th>
                   <th>Pembayaran</th>
                   {/* Kolom "Karya" disembunyikan sementara — fitur penilaian/ranking
                       karya tulis belum ada di sistem, jadi kolom ini belum berguna
@@ -168,32 +187,55 @@ export default function ParticipantsTab() {
               </thead>
 
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: "center" }}>
-                      Loading...
-                    </td>
-                  </tr>
-                ) : participants.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: "center" }}>
-                      Tidak ada peserta
-                    </td>
-                  </tr>
+                {loading || participants.length === 0 ? (
+                  <TableStateRow
+                    colSpan={9}
+                    loading={loading}
+                    loadingText="Memuat peserta..."
+                    icon={Users}
+                    title="Belum ada peserta"
+                    description="Peserta yang mendaftar lomba akan muncul di sini untuk diverifikasi."
+                    filtered={Boolean(search || statusFilter)}
+                  />
                 ) : (
                   participants.map((p) => {
                     const imageUrl = `${import.meta.env.VITE_API_URL}/files/${p.proofUrl}`;
                     const paymentUploaded = p.proofUrl ? true : false;
+                    const isCollective = p.registrationType === "collective";
 
                     return (
                       <tr key={p.id}>
-                        <td data-label="Nama">{p.name}</td>
+                        <td data-label="Nama">
+                          {p.name}
+                          <div className="form-hint">@{p.username}</div>
+                        </td>
                         <td data-label="Sekolah">{p.school}</td>
+                        <td data-label="Jenjang">{p.level ?? "-"}</td>
+                        <td data-label="Pembimbing">{p.mentorName ?? "-"}</td>
                         <td data-label="Lomba">{p.competition}</td>
+                        <td data-label="Jenis">
+                          {isCollective ? (
+                            <>
+                              Kolektif
+                              {p.registrantName && (
+                                <div className="form-hint">oleh {p.registrantName}</div>
+                              )}
+                            </>
+                          ) : (
+                            "Individu"
+                          )}
+                        </td>
 
                         {/* ===== BUKTI ===== */}
                         <td data-label="Pembayaran">
-                          {p.proofUrl ? (
+                          {isCollective ? (
+                            <button
+                              className="btn view"
+                              onClick={() => setCollectiveGroupId(p.collectiveGroupId)}
+                            >
+                              Lihat Rombongan
+                            </button>
+                          ) : p.proofUrl ? (
                             <button
                               className="btn view"
                               onClick={() => {
@@ -227,7 +269,11 @@ export default function ParticipantsTab() {
                         </td>
 
                         {/* ===== ACTION ===== */}
-                        {p.status === "PENDING" ? (
+                        {isCollective ? (
+                          <td data-label="Aksi" className="muted">
+                            Diverifikasi per rombongan
+                          </td>
+                        ) : p.status === "PENDING" ? (
                           paymentUploaded ? (
                             <td data-label="Aksi" className="actions">
                               <button

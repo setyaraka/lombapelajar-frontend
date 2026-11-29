@@ -1,0 +1,442 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import Loading from "../components/Loading";
+import LoadingButton from "../components/LoadingButton";
+import ProofFileInput from "../components/ProofFileInput";
+import StudentListInput from "../components/StudentListInput";
+import { emptyStudent, isStudentComplete } from "../helper/student";
+import {
+  CollectiveAPI,
+  type CollectiveGroup,
+  type CollectiveStudent,
+  type PaymentStatus,
+  type StudentInput,
+} from "../services/collective.service";
+import { uploadProofFile } from "../services/payment.service";
+import { getErrorMessage } from "../helper/errorHandler";
+import { buildWhatsAppLink, calculateCollectiveTotal, formatRupiah } from "../helper/pricing";
+
+const PAYMENT_LABEL: Record<PaymentStatus, { text: string; className: string }> = {
+  PENDING: { text: "Menunggu Verifikasi", className: "pending" },
+  VERIFIED: { text: "Terverifikasi", className: "approved" },
+  REJECTED: { text: "Ditolak", className: "rejected" },
+};
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+// Halaman pendaftar untuk satu rombongan kolektif: status pembayaran,
+// akun siswa, ubah data siswa, upload ulang bukti, dan tambah siswa susulan.
+export default function CollectiveGroupPage() {
+  const { groupId } = useParams();
+
+  const [group, setGroup] = useState<CollectiveGroup | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Edit data siswa
+  const [editing, setEditing] = useState<{ id: string; name: string; birthDate: string } | null>(
+    null
+  );
+  const [savingStudent, setSavingStudent] = useState(false);
+
+  // Upload ulang bukti
+  const [reuploadFor, setReuploadFor] = useState<string | null>(null);
+  const [reuploadFile, setReuploadFile] = useState<File | null>(null);
+  const [reuploading, setReuploading] = useState(false);
+
+  // Siswa susulan
+  const [newStudents, setNewStudents] = useState<StudentInput[]>([emptyStudent()]);
+  const [additionProof, setAdditionProof] = useState<File | null>(null);
+  const [showAdditionErrors, setShowAdditionErrors] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  const [downloading, setDownloading] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!groupId) return;
+    try {
+      setGroup(await CollectiveAPI.getMine(groupId));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [groupId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (loading) return <Loading fullScreen text="Memuat pendaftaran kolektif..." />;
+  if (!group) return <div className="container">Pendaftaran kolektif tidak ditemukan</div>;
+
+  const hasVerifiedPayment = group.payments.some((p) => p.status === "VERIFIED");
+  const hasAccounts = group.students.some((s) => s.username);
+  const canAddStudents = group.registrationOpen && hasVerifiedPayment;
+  const additionPricing = calculateCollectiveTotal(
+    {
+      price: group.competition.price,
+      discountEnabled: false,
+      discountMinStudents: null,
+      discountType: null,
+      discountValue: null,
+    },
+    newStudents.length,
+    { isAddition: true }
+  );
+
+  const confirmLink = (amount: number) =>
+    buildWhatsAppLink(
+      group.competition.whatsapp,
+      `Halo admin, saya ${group.registrant.name} (${group.school}) sudah mengunggah bukti pembayaran pendaftaran kolektif lomba "${group.competition.title}" sebesar ${formatRupiah(amount)}. Mohon dicek, terima kasih.`
+    );
+
+  const saveStudent = async () => {
+    if (!editing) return;
+    if (!editing.name.trim() || !editing.birthDate) {
+      toast.error("Nama dan tanggal lahir wajib diisi");
+      return;
+    }
+    try {
+      setSavingStudent(true);
+      setGroup(
+        await CollectiveAPI.updateStudent(editing.id, {
+          name: editing.name.trim(),
+          birthDate: editing.birthDate,
+        })
+      );
+      setEditing(null);
+      toast.success("Data siswa diperbarui");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSavingStudent(false);
+    }
+  };
+
+  const submitReupload = async () => {
+    if (!reuploadFor || !reuploadFile) return;
+    try {
+      setReuploading(true);
+      const fileKey = await uploadProofFile(reuploadFile);
+      setGroup(await CollectiveAPI.reuploadProof(reuploadFor, fileKey));
+      setReuploadFor(null);
+      setReuploadFile(null);
+      toast.success("Bukti pembayaran berhasil diunggah ulang");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setReuploading(false);
+    }
+  };
+
+  const submitAddition = async () => {
+    setShowAdditionErrors(true);
+    if (!newStudents.every(isStudentComplete)) {
+      toast.error("Nama dan tanggal lahir semua siswa wajib diisi");
+      return;
+    }
+    if (!additionProof) {
+      toast.error("Upload bukti pembayaran terlebih dulu");
+      return;
+    }
+    try {
+      setAdding(true);
+      const fileKey = await uploadProofFile(additionProof);
+      setGroup(
+        await CollectiveAPI.addStudents(group.id, {
+          students: newStudents.map((s) => ({ name: s.name.trim(), birthDate: s.birthDate })),
+          fileKey,
+        })
+      );
+      setNewStudents([emptyStudent()]);
+      setAdditionProof(null);
+      setShowAdditionErrors(false);
+      toast.success("Siswa susulan terkirim, menunggu verifikasi admin");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const download = async () => {
+    try {
+      setDownloading(true);
+      await CollectiveAPI.downloadAccounts(group.id);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const renderStudentRow = (student: CollectiveStudent, index: number) => {
+    const isEditing = editing?.id === student.id;
+    const status = PAYMENT_LABEL[student.paymentStatus];
+    return (
+      <tr key={student.id}>
+        <td>{index + 1}</td>
+        <td>
+          {isEditing ? (
+            <input
+              value={editing.name}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
+          ) : (
+            student.name
+          )}
+        </td>
+        <td>
+          {isEditing ? (
+            <input
+              type="date"
+              value={editing.birthDate}
+              onChange={(e) => setEditing({ ...editing, birthDate: e.target.value })}
+            />
+          ) : (
+            formatDate(student.birthDate)
+          )}
+        </td>
+        <td>
+          <span className={`badge ${status.className}`}>{status.text}</span>
+        </td>
+        <td className="mono">{student.username ?? "-"}</td>
+        <td className="mono">{student.initialPassword ?? "-"}</td>
+        <td>
+          {isEditing ? (
+            <div className="row-actions">
+              <LoadingButton
+                className="btn approve"
+                loading={savingStudent}
+                loadingText="..."
+                onClick={saveStudent}
+              >
+                Simpan
+              </LoadingButton>
+              <button className="btn secondary" onClick={() => setEditing(null)}>
+                Batal
+              </button>
+            </div>
+          ) : (
+            <button
+              className="btn secondary"
+              onClick={() =>
+                setEditing({
+                  id: student.id,
+                  name: student.name,
+                  birthDate: student.birthDate.slice(0, 10),
+                })
+              }
+            >
+              Ubah
+            </button>
+          )}
+        </td>
+      </tr>
+    );
+  };
+
+  return (
+    <div className="layout-page">
+      <Header />
+
+      <div className="container">
+        <div className="card event-card">
+          <div className="event-info">
+            <h2>{group.competition.title}</h2>
+            <div className="event-meta">
+              <span className="badge">Pendaftaran Kolektif</span>
+              <span>
+                {group.school} • Jenjang {group.level}
+                {group.mentorName ? ` • Pembimbing: ${group.mentorName}` : ""}
+              </span>
+            </div>
+          </div>
+          <div className="deadline">
+            <small>Jumlah Siswa</small>
+            <b>{group.students.length}</b>
+          </div>
+        </div>
+
+        {/* PEMBAYARAN */}
+        <div className="card form-control mt-2">
+          <div className="title">Pembayaran</div>
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Jenis</th>
+                  <th>Siswa</th>
+                  <th>Total</th>
+                  <th>Diunggah</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.payments.map((p) => {
+                  const status = PAYMENT_LABEL[p.status];
+                  const link = confirmLink(p.totalAmount);
+                  return (
+                    <tr key={p.id}>
+                      <td>{p.isAddition ? "Susulan" : "Pendaftaran awal"}</td>
+                      <td>{p.studentCount}</td>
+                      <td>
+                        {formatRupiah(p.totalAmount)}
+                        {p.discountPerStudent > 0 && (
+                          <div className="form-hint">
+                            Diskon {formatRupiah(p.discountPerStudent)} / siswa
+                          </div>
+                        )}
+                      </td>
+                      <td>{formatDate(p.uploadedAt)}</td>
+                      <td>
+                        <span className={`badge ${status.className}`}>{status.text}</span>
+                      </td>
+                      <td>
+                        <div className="row-actions">
+                          {p.status === "PENDING" && link && (
+                            <a
+                              className="btn secondary"
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Konfirmasi WA
+                            </a>
+                          )}
+                          {p.status === "REJECTED" && group.registrationOpen && (
+                            <button className="btn edit" onClick={() => setReuploadFor(p.id)}>
+                              Upload Ulang Bukti
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {reuploadFor && (
+            <div className="inline-panel">
+              <label>Bukti pembayaran baru</label>
+              <ProofFileInput file={reuploadFile} onChange={setReuploadFile} />
+              <div className="row-actions">
+                <button
+                  className="btn secondary"
+                  onClick={() => {
+                    setReuploadFor(null);
+                    setReuploadFile(null);
+                  }}
+                >
+                  Batal
+                </button>
+                <LoadingButton
+                  className="btn edit"
+                  loading={reuploading}
+                  disabled={!reuploadFile}
+                  onClick={submitReupload}
+                >
+                  Kirim Ulang
+                </LoadingButton>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* SISWA */}
+        <div className="card form-control mt-2">
+          <div className="section-header">
+            <div className="title">Data & Akun Siswa</div>
+            {hasAccounts && (
+              <LoadingButton className="btn edit" loading={downloading} onClick={download}>
+                Unduh Akun (Excel)
+              </LoadingButton>
+            )}
+          </div>
+          {!hasAccounts && (
+            <p className="form-hint">
+              Username & password siswa muncul di sini setelah pembayaran di-ACC admin.
+            </p>
+          )}
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Nama</th>
+                  <th>Tanggal Lahir</th>
+                  <th>Status</th>
+                  <th>Username</th>
+                  <th>Password</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>{group.students.map(renderStudentRow)}</tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* SISWA SUSULAN */}
+        <div className="card form-control mt-2">
+          <div className="title">Tambah Siswa Susulan</div>
+          {!group.registrationOpen ? (
+            <p className="form-hint">Pendaftaran lomba ini sudah ditutup.</p>
+          ) : !hasVerifiedPayment ? (
+            <p className="form-hint">
+              Siswa susulan bisa ditambahkan setelah pembayaran pertama di-ACC admin.
+            </p>
+          ) : (
+            <>
+              <p className="form-hint">
+                Siswa susulan dibayar terpisah dengan harga normal{" "}
+                {formatRupiah(group.competition.price)} per siswa (tanpa diskon rombongan).
+              </p>
+              <StudentListInput
+                students={newStudents}
+                onChange={setNewStudents}
+                showErrors={showAdditionErrors}
+              />
+              <div className="price-summary">
+                <div>
+                  <span>Total</span>
+                  <b>{formatRupiah(additionPricing.totalAmount)}</b>
+                </div>
+              </div>
+              {(group.competition.bankName || group.competition.qris) && (
+                <p className="form-hint">
+                  Transfer ke{" "}
+                  {group.competition.bankName
+                    ? `${group.competition.bankName} ${group.competition.bankNumber} a.n ${group.competition.bankHolder}`
+                    : "QRIS di halaman lomba"}
+                </p>
+              )}
+              <label>Upload Bukti Pembayaran</label>
+              <ProofFileInput file={additionProof} onChange={setAdditionProof} />
+              <LoadingButton
+                className="btn approve mt-2"
+                loading={adding}
+                disabled={!canAddStudents}
+                onClick={submitAddition}
+              >
+                Kirim Siswa Susulan
+              </LoadingButton>
+            </>
+          )}
+        </div>
+
+        <div className="mt-2">
+          <Link to={`/competition/${group.competition.id}`}>← Kembali ke detail lomba</Link>
+        </div>
+      </div>
+
+      <Footer />
+    </div>
+  );
+}

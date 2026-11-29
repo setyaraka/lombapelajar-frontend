@@ -13,6 +13,8 @@ export type CreateCompetitionPayload = {
   timeline: { title: string; startDate: string; endDate: string }[];
 };
 
+export type DiscountType = "PERCENT" | "NOMINAL";
+
 export type CompetitionQuery = {
   page: number;
   perPage: number;
@@ -51,7 +53,13 @@ export type CompetitionDetail = {
   bankNumber: string;
   bankHolder: string;
   qris: string | null;
+  discountEnabled: boolean;
+  discountMinStudents: number | null;
+  discountType: DiscountType | null;
+  discountValue: number | null;
   registrationStatus: string | null;
+  // Registrasi milik user yang login (maks. 1 per lomba)
+  registrations?: { id: string; status: string; level: string | null }[];
   creationFile: string | null;
   examStatus: ExamStatus | null;
   examSchedule: ExamScheduleItem[];

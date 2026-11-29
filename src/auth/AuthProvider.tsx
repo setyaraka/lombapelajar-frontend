@@ -35,8 +35,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
-  const login = async (email: string, password: string): Promise<User> => {
-    const res = await api.post<LoginResponse>("/auth/login", { email, password });
+  // `username` bisa berisi username atau email (akun lama)
+  const login = async (username: string, password: string): Promise<User> => {
+    const res = await api.post<LoginResponse>("/auth/login", { username, password });
 
     localStorage.setItem("token", res.data.token);
     setUser(res.data.user);

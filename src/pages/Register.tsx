@@ -7,11 +7,13 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { id as localeId } from "date-fns/locale";
 import { toLocalYMD } from "../helper/date";
+import { getErrorMessage } from "../helper/errorHandler";
 
 type FormData = {
   nama: string;
   birthDate: string;
   school: string;
+  username: string;
   email: string;
   password: string;
   password_confirmation: string;
@@ -24,6 +26,7 @@ export default function Register() {
     nama: "",
     birthDate: "",
     school: "",
+    username: "",
     email: "",
     password: "",
     password_confirmation: "",
@@ -60,15 +63,16 @@ export default function Register() {
 
       await register({
         name: form.nama,
-        email: form.email,
+        username: form.username.trim().toLowerCase(),
+        email: form.email.trim() || undefined,
         password: form.password,
         birthDate: form.birthDate,
         school: form.school,
       });
 
       navigate("/login");
-    } catch {
-      setError("Register gagal, coba lagi");
+    } catch (err) {
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -130,14 +134,29 @@ export default function Register() {
           </div>
 
           <div className="form-group">
-            <label>Email</label>
+            <label>Username</label>
+            <input
+              name="username"
+              placeholder="budisantoso"
+              autoCapitalize="none"
+              autoComplete="username"
+              value={form.username}
+              onChange={handleChange}
+              pattern="[a-zA-Z0-9._\-]{4,30}"
+              title="4-30 karakter: huruf, angka, titik, underscore, atau strip"
+              required
+            />
+            <small className="form-hint">Dipakai untuk login. 4-30 karakter, tanpa spasi.</small>
+          </div>
+
+          <div className="form-group">
+            <label>Email (opsional)</label>
             <input
               type="email"
               name="email"
               placeholder="email@gmail.com"
               value={form.email}
               onChange={handleChange}
-              required
             />
           </div>
 

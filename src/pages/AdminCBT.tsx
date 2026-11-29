@@ -1895,7 +1895,7 @@ function ParticipantsView() {
     setFormData({
       id: p.id,
       name: p.name,
-      email: p.email,
+      email: p.email ?? "",
       participantNumber: p.participantNumber,
       stageId: p.stageId || "",
       isActive: p.isActive,
@@ -2242,7 +2242,7 @@ function ParticipantsView() {
                     </td>
                     <td style={{ padding: "1rem", fontWeight: 600 }}>{p.participantNumber}</td>
                     <td style={{ padding: "1rem" }}>{p.name}</td>
-                    <td style={{ padding: "1rem" }}>{p.email}</td>
+                    <td style={{ padding: "1rem" }}>{p.email ?? "-"}</td>
                     <td style={{ padding: "1rem", color: "#64748b" }}>
                       {(() => {
                         // Participant tidak punya competitionId langsung -

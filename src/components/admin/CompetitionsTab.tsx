@@ -1,8 +1,10 @@
+import { Plus, Trophy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import CreateCompetitionModal from "./CreateCompetitionModal";
 import CompetitionParticipantsModal, { type Participant } from "./CompetitionParticipantsModal";
 import Pagination from "../Pagination";
 import RowsPerPage from "../RowsPerPage";
+import TableStateRow from "../TableStateRow";
 import SearchableDropdown from "../SearchableDropdown";
 import {
   deleteCompetition,
@@ -121,16 +123,14 @@ export default function CompetitionsTab() {
         }}
       />
 
-      {/* FILTER */}
-      <div className="table-toolbar">
-        <button className="btn edit width" onClick={() => setOpen(true)}>
-          + Tambah Lomba
-        </button>
-      </div>
-
+      {/* FILTER + aksi tambah lomba di baris judul */}
       <div className="card filter-card">
         <div className="filter-header">
           <div className="filter-title">Filter Lomba</div>
+          <button type="button" className="btn-create" onClick={() => setOpen(true)}>
+            <Plus size={18} />
+            Tambah Lomba
+          </button>
         </div>
 
         <div className="filter-row">
@@ -194,18 +194,15 @@ export default function CompetitionsTab() {
           </thead>
 
           <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: "center" }}>
-                  Loading...
-                </td>
-              </tr>
-            ) : competitions.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: "center" }}>
-                  Tidak ada data
-                </td>
-              </tr>
+            {loading || competitions.length === 0 ? (
+              <TableStateRow
+                colSpan={7}
+                loading={loading}
+                icon={Trophy}
+                title="Belum ada lomba"
+                description="Klik “+ Tambah Lomba” untuk membuat lomba pertama."
+                filtered={Boolean(search || level || category)}
+              />
             ) : (
               competitions.map((c) => (
                 <tr key={c.id}>

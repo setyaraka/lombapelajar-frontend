@@ -1,16 +1,8 @@
 import api from "../api/axios";
 
-// export type CreateRegistrationPayload = {
-//   phone: string;
-//   school: string;
-//   nisn: string;
-//   address: string;
-//   fileKey: string;
-// };
 export type CreateRegistrationPayload = {
-  leader_name: string;
-  members: string[];
-  parent_name: string;
+  level: string;
+  mentorName: string;
   fileKey: string;
 };
 
@@ -19,6 +11,12 @@ export const createRegistration = async (
   payload: CreateRegistrationPayload
 ) => {
   const res = await api.post(`/registrations/${competitionId}`, payload);
+  return res.data;
+};
+
+// Upload ulang bukti bayar setelah ditolak admin
+export const reuploadRegistrationProof = async (registrationId: string, fileKey: string) => {
+  const res = await api.patch(`/registrations/${registrationId}/proof`, { fileKey });
   return res.data;
 };
 

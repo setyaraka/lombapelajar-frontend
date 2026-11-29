@@ -2,7 +2,8 @@ import api from "../api/axios";
 
 export type RegisterPayload = {
   name: string;
-  email: string;
+  username: string;
+  email?: string;
   password: string;
   birthDate: string;
   school: string;

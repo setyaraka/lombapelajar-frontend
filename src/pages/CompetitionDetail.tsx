@@ -11,7 +11,11 @@ import {
 import Loading from "../components/Loading";
 import LoadingButton from "../components/LoadingButton";
 import imageCompression from "browser-image-compression";
-import { uploadCreation } from "../services/registration.service";
+import { reuploadRegistrationProof, uploadCreation } from "../services/registration.service";
+import { uploadProofFile } from "../services/payment.service";
+import { CollectiveAPI, type CollectiveGroup } from "../services/collective.service";
+import ProofFileInput from "../components/ProofFileInput";
+import { getErrorMessage } from "../helper/errorHandler";
 import toast from "react-hot-toast";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "../auth/useAuth";
@@ -84,6 +88,14 @@ export default function CompetitionDetail() {
   const [announcementFilePreview, setAnnouncementFilePreview] = useState<string | null>(null);
   const [clearAnnouncementPoster, setClearAnnouncementPoster] = useState(false);
   const [uploadingAnnouncement, setUploadingAnnouncement] = useState(false);
+
+  // Upload ulang bukti bayar (pendaftaran individu yang ditolak)
+  const [showReuploadModal, setShowReuploadModal] = useState(false);
+  const [reuploadFile, setReuploadFile] = useState<File | null>(null);
+  const [reuploading, setReuploading] = useState(false);
+
+  // Pendaftaran kolektif milik user ini untuk lomba ini
+  const [collectiveGroups, setCollectiveGroups] = useState<CollectiveGroup[]>([]);
 
   const handleOpenViewAnnouncementModal = () => {
     // Kalau pengumumannya cuma PDF (tanpa link tambahan) — baik dari mode
@@ -329,6 +341,11 @@ export default function CompetitionDetail() {
         if (!id) return;
         const res = await getCompetition(id);
         setCompetition(toCompetitionDetailVM(res));
+        if (localStorage.getItem("token")) {
+          CollectiveAPI.listMine({ competitionId: id })
+            .then(setCollectiveGroups)
+            .catch(() => setCollectiveGroups([]));
+        }
       } catch (err) {
         console.error(err);
       } finally {
@@ -338,6 +355,23 @@ export default function CompetitionDetail() {
 
     load();
   }, [id]);
+
+  const handleReuploadProof = async () => {
+    if (!competition?.registrationId || !reuploadFile) return;
+    try {
+      setReuploading(true);
+      const fileKey = await uploadProofFile(reuploadFile);
+      await reuploadRegistrationProof(competition.registrationId, fileKey);
+      setCompetition({ ...competition, registrationStatus: "pending" });
+      setShowReuploadModal(false);
+      setReuploadFile(null);
+      toast.success("Bukti pembayaran berhasil diunggah ulang");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setReuploading(false);
+    }
+  };
 
   if (loading) return <Loading fullScreen text="Memuat detail lomba..." />;
   if (!competition) return <div className="container">Lomba tidak ditemukan</div>;
@@ -368,6 +402,40 @@ export default function CompetitionDetail() {
           />
         )}
       </Helmet>
+      {showReuploadModal && (
+        <div className="modal-overlay" onClick={() => setShowReuploadModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              Upload Ulang Bukti Pembayaran
+              <button className="btn-icon" onClick={() => setShowReuploadModal(false)}>
+                ✕
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <p className="label">
+                Bukti pembayaran sebelumnya ditolak admin. Unggah bukti yang benar sebelum
+                pendaftaran ditutup.
+              </p>
+              <ProofFileInput file={reuploadFile} onChange={setReuploadFile} />
+            </div>
+
+            <div className="modal-actions">
+              <button className="btn secondary" onClick={() => setShowReuploadModal(false)}>
+                Batal
+              </button>
+              <LoadingButton
+                className="btn"
+                loading={reuploading}
+                disabled={!reuploadFile}
+                onClick={handleReuploadProof}
+              >
+                Kirim Ulang
+              </LoadingButton>
+            </div>
+          </div>
+        </div>
+      )}
       {showUploadModal && (
         <div className="modal-overlay" onClick={() => setShowUploadModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -793,10 +861,12 @@ export default function CompetitionDetail() {
                 <span>{competition.deadline}</span>
                 <span>{competition.price}</span>
               </div>
+              {competition.discountInfo && (
+                <div className="info-note mb-3">{competition.discountInfo}</div>
+              )}
 
               <div className="grid grid-cols-2">
-                {(!competition.registrationStatus ||
-                  competition.registrationStatus === "REJECTED") && (
+                {!competition.registrationStatus && competition.registrationOpen && (
                   <button
                     className="btn width"
                     onClick={() => navigate(`/competition/${competition.id}/register`)}
@@ -804,6 +874,29 @@ export default function CompetitionDetail() {
                     Daftar Sekarang
                   </button>
                 )}
+                {/* Ditolak: cukup upload ulang bukti, tidak perlu daftar ulang */}
+                {competition.registrationStatus === "rejected" &&
+                  competition.registrationOpen &&
+                  competition.registrationId && (
+                    <button className="btn width" onClick={() => setShowReuploadModal(true)}>
+                      Upload Ulang Bukti Bayar
+                    </button>
+                  )}
+                {/* Sudah punya pendaftaran individu, tetap bisa mendaftarkan
+                    rombongan siswa lewat pendaftaran kolektif */}
+                {user &&
+                  user.role !== "ADMIN" &&
+                  competition.registrationStatus &&
+                  competition.registrationOpen && (
+                    <button
+                      className="btn width"
+                      onClick={() =>
+                        navigate(`/competition/${competition.id}/register?type=collective`)
+                      }
+                    >
+                      Daftar Kolektif
+                    </button>
+                  )}
 
                 {/* Disembunyikan untuk pengunjung yang belum login atau belum
                     ikut kompetisi ini (registrationStatus null di kedua kasus
@@ -854,6 +947,38 @@ export default function CompetitionDetail() {
                   <span className="badge pending">Menunggu Verifikasi</span>
                 )}
               </div>
+
+              {collectiveGroups.length > 0 && (
+                <div className="mt-2">
+                  <b>Pendaftaran Kolektif Saya</b>
+                  <div className="collective-list">
+                    {collectiveGroups.map((g) => (
+                      <a
+                        key={g.id}
+                        className="collective-item"
+                        href={`/collective/${g.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(`/collective/${g.id}`);
+                        }}
+                      >
+                        <span>
+                          {g.school} • {g.level} • {g.students.length} siswa
+                        </span>
+                        <span
+                          className={`badge ${g.status === "verified" ? "approved" : g.status}`}
+                        >
+                          {g.status === "verified"
+                            ? "Terverifikasi"
+                            : g.status === "rejected"
+                              ? "Ditolak"
+                              : "Menunggu Verifikasi"}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="event-right">

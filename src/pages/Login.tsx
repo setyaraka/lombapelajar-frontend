@@ -11,7 +11,7 @@ export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -19,15 +19,15 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!email || !password) {
-      toast.error("Isi email & password");
+    if (!username || !password) {
+      toast.error("Isi username & password");
       return;
     }
 
     try {
       setLoading(true);
 
-      const loggedInUser = await login(email, password);
+      const loggedInUser = await login(username.trim(), password);
 
       if (loggedInUser.role === "ADMIN") {
         navigate("/admin/participants");
@@ -45,7 +45,7 @@ export default function Login() {
         navigate("/");
       }
     } catch {
-      toast.error("Email atau password salah");
+      toast.error("Username atau password salah");
     } finally {
       setLoading(false);
     }
@@ -60,12 +60,14 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label>Email</label>
+            <label>Username</label>
             <input
-              type="email"
-              placeholder="Masukan Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              placeholder="Masukan username"
+              autoCapitalize="none"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
             />
           </div>
 
