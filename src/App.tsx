@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthProvider";
 import { Toaster } from "react-hot-toast";
 import Login from "./pages/Login";
+import AuthLayout from "./components/AuthLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Register from "./pages/Register";
 import Competitions from "./pages/Competitions";
@@ -20,8 +21,11 @@ export default function App() {
       <AuthProvider>
         <Routes>
           {/* public */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          {/* Login & daftar berbagi kerangka (panel logo tetap, form berganti) */}
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
           <Route path="/" element={<Competitions />} />
           <Route path="/competition/:id" element={<CompetitionDetail />} />
 

@@ -7125,3 +7125,288 @@ select:-webkit-autofill {
   caret-color: var(--text-main);
   transition: background-color 600000s 0s, color 600000s 0s;
 }
+
+/* ===== Login: dua kolom (logo kiri, form kanan) ===== */
+.auth-split {
+  position: relative;
+  display: grid;
+  /* Ukuran sama untuk login & daftar akun supaya tidak "lompat" saat
+     berpindah halaman; tinggi minimum mengikuti form daftar yang lebih panjang */
+  grid-template-columns: 0.85fr 1.15fr;
+  width: 100%;
+  max-width: 1080px;
+  min-height: 620px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.14);
+}
+
+/* Konteks tumpukan ada di halaman, bukan di kartu: bulatan (z-index -1)
+   digambar di atas latar halaman tapi di bawah seluruh kartu. Kalau
+   isolation dipasang di kartu, bulatan justru menimpa latar putih kartu. */
+.auth-page:has(.auth-split) {
+  isolation: isolate;
+}
+
+/* Bulatan dekorasi di belakang kartu */
+.auth-blob {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+}
+
+.auth-blob-a {
+  top: -36px;
+  left: -36px;
+  width: 110px;
+  height: 110px;
+  background: var(--gradient-main);
+  opacity: 0.85;
+}
+
+.auth-blob-b {
+  right: -40px;
+  bottom: -40px;
+  width: 130px;
+  height: 130px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+.auth-brand {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 48px 40px;
+  border-radius: 24px 0 0 24px;
+  background: var(--gradient-main);
+  color: #fff;
+}
+
+/* Garis lengkung samar seperti latar referensi */
+.auth-brand::before,
+.auth-brand::after {
+  content: "";
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-brand::before {
+  width: 520px;
+  height: 520px;
+  top: -260px;
+  right: -220px;
+}
+
+.auth-brand::after {
+  width: 460px;
+  height: 460px;
+  bottom: -280px;
+  left: -200px;
+}
+
+/* Bingkai kaca berisi logo */
+.auth-brand-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 300px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.15);
+}
+
+/* Logo PNG punya banyak ruang kosong; dipotong lewat margin negatif */
+.auth-brand-logo {
+  width: 260px;
+  max-width: 100%;
+  margin: -78px 0;
+}
+
+/* Tagline resmi Maestro di bawah bingkai logo */
+.auth-brand .auth-brand-tagline {
+  position: relative;
+  max-width: 320px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  color: #fff;
+}
+
+.auth-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 48px;
+}
+
+.auth-main-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-main);
+}
+
+.auth-main-subtitle {
+  margin: 6px 0 28px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.auth-mobile-logo {
+  display: none;
+}
+
+/* Input dengan ikon di kiri, latar tipis */
+.auth-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-input > svg {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.auth-split .auth-input input {
+  padding: 13px 44px 13px 42px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #f1f7fb;
+  backdrop-filter: none;
+}
+
+.auth-split .auth-input input:focus {
+  border-color: var(--primary);
+  background: #fff;
+}
+
+.auth-input-toggle {
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.auth-split .auth-form label {
+  text-align: left;
+}
+
+.auth-split .auth-footer {
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .auth-split {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    min-height: 0;
+  }
+
+  .auth-blob,
+  .auth-brand {
+    display: none;
+  }
+
+  .auth-main {
+    padding: 28px 22px;
+  }
+
+  .auth-mobile-logo {
+    display: block;
+    width: 200px;
+    margin: -62px auto -50px;
+  }
+}
+
+/* ===== Daftar akun: form 2 kolom (ukuran kartu sama dengan login) ===== */
+.auth-form.auth-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+  align-items: start;
+}
+
+.auth-form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.auth-form-grid .form-error {
+  margin: 0;
+}
+
+.auth-form-grid .form-hint {
+  margin-top: 2px;
+}
+
+/* Kalender tanggal lahir disamakan dengan input berikon */
+.auth-split .react-datepicker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.auth-split .datepicker-input.auth-date {
+  padding: 13px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #f1f7fb;
+  backdrop-filter: none;
+}
+
+.auth-split .datepicker-input.auth-date:focus {
+  border-color: var(--primary);
+  background: #fff;
+}
+
+.auth-split .auth-input input.input-error {
+  border-color: #e5484d;
+  background: #fff5f5;
+}
+
+.label-optional {
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+@media (max-width: 768px) {
+  .auth-form.auth-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Kolom form berganti halus saat pindah login <-> daftar (panel logo diam) */
+.auth-split .auth-main {
+  animation: auth-main-in 0.2s ease;
+}
+
+@keyframes auth-main-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

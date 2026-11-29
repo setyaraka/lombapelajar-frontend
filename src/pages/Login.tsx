@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import LoadingButton from "../components/LoadingButton";
 import { useAuth } from "../auth/useAuth";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { ExamResume } from "../components/exam/ExamResume";
 import { ExamAPI } from "../services/exam.service";
@@ -52,16 +52,18 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <img src="/logo.png" alt="logo" />
+    <div className="auth-main">
+      <img src="/logo.png" alt="Maestro.id" className="auth-mobile-logo" />
+      <h1 className="auth-main-title">Masuk</h1>
+      <p className="auth-main-subtitle">Silakan login untuk melanjutkan</p>
 
-        <p className="auth-subtitle">Silakan login untuk melanjutkan</p>
-
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
-            <label>Username</label>
+      <form onSubmit={handleSubmit} className="auth-form">
+        <div className="form-group">
+          <label htmlFor="login-username">Username</label>
+          <div className="auth-input">
+            <User size={18} />
             <input
+              id="login-username"
               type="text"
               placeholder="Masukan username"
               autoCapitalize="none"
@@ -70,35 +72,38 @@ export default function Login() {
               onChange={(e) => setUsername(e.target.value)}
             />
           </div>
-
-          <div className="form-group">
-            <label>Password</label>
-            <div className="password-wrapper">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder={showPassword ? "Masukan password" : "********"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-
-              <button
-                type="button"
-                className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
-
-          <LoadingButton loading={loading} loadingText="Masuk...">
-            Masuk
-          </LoadingButton>
-        </form>
-
-        <div className="auth-footer">
-          Belum punya akun? <a href="/register">Daftar disini</a>
         </div>
+
+        <div className="form-group">
+          <label htmlFor="login-password">Password</label>
+          <div className="auth-input">
+            <Lock size={18} />
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              placeholder={showPassword ? "Masukan password" : "********"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="auth-input-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </div>
+
+        <LoadingButton loading={loading} loadingText="Masuk...">
+          Masuk
+        </LoadingButton>
+      </form>
+
+      <div className="auth-footer">
+        Belum punya akun? <Link to="/register">Daftar disini</Link>
       </div>
     </div>
   );
