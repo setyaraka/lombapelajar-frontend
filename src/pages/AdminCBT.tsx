@@ -7,6 +7,9 @@ import Pagination from "../components/Pagination";
 import RowsPerPage from "../components/RowsPerPage";
 import SearchableDropdown from "../components/SearchableDropdown";
 import FileUploadField from "../components/FileUploadField";
+import ImageUploadField from "../components/admin/ImageUploadField";
+import { useFileUrl } from "../hooks/useFileUrl";
+import AuthImage from "../components/AuthImage";
 import TableStateRow from "../components/TableStateRow";
 import { Skeleton, SkeletonLines, TableSkeleton } from "../components/Skeleton";
 import { renderFormattedText } from "../helper/format";
@@ -2983,6 +2986,8 @@ function QuestionsView() {
     // number | "" supaya input bisa dikosongkan saat mengetik ulang
     points: 3 as number | "",
     position: 0,
+    // Gambar soal (opsional): key file yang sudah diunggah, null = tanpa gambar
+    imageKey: null as string | null,
     options: [
       { text: "", isCorrect: false },
       { text: "", isCorrect: false },
@@ -2990,6 +2995,7 @@ function QuestionsView() {
       { text: "", isCorrect: false },
     ] as CBTQuestionOption[],
   });
+  const questionImageUrl = useFileUrl(formData.imageKey);
 
   const fetchExams = async (pageNum: number, searchStr: string) => {
     try {
@@ -3103,6 +3109,7 @@ function QuestionsView() {
         type: formData.type,
         points: formData.points,
         position: formData.position,
+        imageKey: formData.imageKey,
         options,
       };
 
@@ -3141,6 +3148,7 @@ function QuestionsView() {
       type: q.type,
       points: q.points,
       position: q.position,
+      imageKey: q.imageKey ?? null,
       options: filledOptions,
     });
     setShowModal(true);
@@ -3396,6 +3404,7 @@ function QuestionsView() {
                 type: "SINGLE_CHOICE",
                 points: 3,
                 position: questions.length,
+                imageKey: null,
                 options: [
                   { text: "", isCorrect: false, position: 0 },
                   { text: "", isCorrect: false, position: 1 },
@@ -3500,6 +3509,15 @@ function QuestionsView() {
               >
                 {renderFormattedText(q.text)}
               </div>
+
+              {q.imageKey && (
+                <AuthImage
+                  fileKey={q.imageKey}
+                  alt={`Gambar soal ${idx + 1}`}
+                  className="question-card-image"
+                  zoomable
+                />
+              )}
 
               {isChoiceType(q.type) && (
                 <div
@@ -3679,6 +3697,33 @@ function QuestionsView() {
                       : "Tulis pertanyaan..."
                   }
                   required={formData.type !== "TRUE_FALSE"}
+                />
+              </div>
+
+              <div style={{ marginBottom: "1rem" }}>
+                <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>
+                  Gambar Soal
+                  <span className="optional-tag">(opsional)</span>
+                </label>
+                <ImageUploadField
+                  id="question-image"
+                  src={formData.imageKey ? questionImageUrl : null}
+                  alt="Gambar soal"
+                  emptyText="Klik atau seret gambar ke sini"
+                  emptyHint="JPG/PNG, maks 2MB. Tampil di bawah teks pertanyaan."
+                  onSelect={async (file) => {
+                    if (file.size > 2 * 1024 * 1024) {
+                      toast.error("Ukuran gambar maksimal 2MB");
+                      return;
+                    }
+                    try {
+                      const key = await AdminCBTAPI.uploadQuestionImage(file);
+                      setFormData((prev) => ({ ...prev, imageKey: key }));
+                    } catch (err) {
+                      toast.error(getErrorMessage(err, "Gagal mengunggah gambar"));
+                    }
+                  }}
+                  onRemove={() => setFormData((prev) => ({ ...prev, imageKey: null }))}
                 />
               </div>
 

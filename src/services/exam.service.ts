@@ -54,6 +54,8 @@ export type ExamQuestion = {
   text: string;
   type: QuestionType;
   points: number;
+  // Gambar soal (opsional), ditampilkan di bawah teks pertanyaan
+  imageKey?: string | null;
   options: { id: string; text: string }[];
   answer: ExamAnswerValue | null;
   savedAt: string | null;

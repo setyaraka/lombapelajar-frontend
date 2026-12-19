@@ -18,6 +18,7 @@ import {
   type ExamQuestion,
 } from "../services/exam.service";
 import { renderFormattedText } from "../helper/format";
+import AuthImage from "../components/AuthImage";
 
 type AnswerValue = ExamAnswerValue;
 
@@ -200,6 +201,15 @@ export default function ExamPage() {
             </div>
 
             <p className="exam-question-text">{renderFormattedText(activeQuestion.text)}</p>
+            {activeQuestion.imageKey && (
+              <AuthImage
+                key={activeQuestion.imageKey}
+                fileKey={activeQuestion.imageKey}
+                alt={`Gambar soal ${activeIndex + 1}`}
+                className="exam-question-image"
+                zoomable
+              />
+            )}
 
             {activeQuestion.type === "SHORT_ANSWER" ? (
               // Isian singkat: satu baris, dinilai otomatis

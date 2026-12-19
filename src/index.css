@@ -9167,3 +9167,92 @@ button.announcement-link-btn:disabled { opacity: .7; cursor: wait; transform: no
     font-size: 12px;
   }
 }
+
+/* Gambar soal CBT (halaman ujian peserta) */
+.exam-question-image {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 4px 0 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.exam-question-image.zoomable {
+  cursor: zoom-in;
+}
+
+.auth-image-loading.exam-question-image {
+  width: 100%;
+  height: 180px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: auth-image-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes auth-image-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (max-width: 640px) {
+  .exam-question-image {
+    max-height: 300px;
+  }
+}
+
+/* Gambar soal di kartu Bank Soal (admin) */
+.question-card-image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin: -4px 0 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.question-card-image.zoomable {
+  cursor: zoom-in;
+}
+
+.auth-image-loading.question-card-image {
+  width: 220px;
+  height: 140px;
+  background: #f1f5f9;
+}
+
+/* Latar halaman tidak "belang": html/body setinggi layar (height: 100%),
+   jadi gradien latar diulang setiap satu layar dan muncul garis sambungan di
+   halaman yang panjang (mis. ujian dengan gambar). Gradien cukup sekali di
+   atas, sisanya warna dasar yang sama. */
+body {
+  background-repeat: no-repeat;
+  background-color: #F0F9FF;
+}
+
+/* Halaman ujian: header situs tidak menempel, bar ujian (Terjawab, Sisa
+   Waktu, Submit) yang menempel di paling atas dengan latar solid, supaya
+   soal/gambar di belakangnya tidak terlihat tembus atau mengintip di celah */
+.exam-page .app-header {
+  position: static;
+}
+
+.exam-topbar {
+  top: 0;
+  background: #fff;
+  backdrop-filter: none;
+}
+
+.question-navigator {
+  top: 112px;
+}
+
+@media (max-width: 768px) {
+  .exam-topbar {
+    top: 0;
+  }
+}

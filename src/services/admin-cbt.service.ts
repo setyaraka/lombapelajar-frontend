@@ -134,6 +134,8 @@ export interface CBTQuestion {
   type: CBTQuestionType;
   points: number;
   position: number;
+  // Gambar soal (opsional): key file hasil uploadQuestionImage
+  imageKey?: string | null;
   createdAt: string;
   options: CBTQuestionOption[];
 }
@@ -344,6 +346,14 @@ export const AdminCBTAPI = {
   listQuestions: async (examId: string) => {
     const res = await api.get<CBTQuestion[]>(`/admin/cbt/exams/${examId}/questions`);
     return res.data;
+  },
+  // Upload gambar soal (JPG/PNG/WEBP, maks 2MB), mengembalikan key file untuk
+  // disimpan di imageKey soal
+  uploadQuestionImage: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await api.post<{ key: string }>("/admin/cbt/questions/upload-image", form);
+    return res.data.key;
   },
   createQuestion: async (data: Partial<CBTQuestion>) => {
     const res = await api.post<CBTQuestion>("/admin/cbt/questions", data);
