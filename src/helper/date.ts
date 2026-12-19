@@ -10,7 +10,11 @@
  * yang perlu string "YYYY-MM-DD", jangan date.toISOString().split("T")[0].
  */
 export const toLocalYMD = (date: Date) => {
-  const year = date.getFullYear();
+  // Tahun selalu 4 digit: saat tanggal diketik manual, datepicker bisa
+  // mengirim tahun setengah jadi (mis. "14/02/2" -> tahun 2). Tanpa padding
+  // hasilnya "2-02-14" yang bukan tanggal valid dan membuat halaman crash
+  // (RangeError: Invalid time value) saat dirender ulang.
+  const year = String(date.getFullYear()).padStart(4, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
