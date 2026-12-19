@@ -14,6 +14,7 @@ import {
 import LevelEditModal from "./LevelEditModal";
 import SearchableDropdown from "../SearchableDropdown";
 import CollectiveDetailModal from "./CollectiveDetailModal";
+import PendingCollectiveSection from "./PendingCollectiveSection";
 import LoadingButton from "../LoadingButton";
 import PaymentStatusPill from "../PaymentStatusPill";
 import RejectReasonModal from "../RejectReasonModal";
@@ -65,6 +66,9 @@ export default function ParticipantsTab() {
 
   const [proof, setProof] = useState<ProofData | null>(null);
   const [collectiveGroupId, setCollectiveGroupId] = useState<string | null>(null);
+  // Dinaikkan setelah verifikasi/tolak di modal kolektif supaya daftar
+  // "menunggu verifikasi" ikut dimuat ulang
+  const [collectiveReloadKey, setCollectiveReloadKey] = useState(0);
   const [processing, setProcessing] = useState<string | null>(null);
   // Peserta yang sedang diisi alasan penolakannya (tombol Tolak di tabel)
   const [rejectTarget, setRejectTarget] = useState<Participant | null>(null);
@@ -204,7 +208,10 @@ export default function ParticipantsTab() {
       <CollectiveDetailModal
         groupId={collectiveGroupId}
         onClose={() => setCollectiveGroupId(null)}
-        onChanged={loadParticipants}
+        onChanged={() => {
+          loadParticipants();
+          setCollectiveReloadKey((k) => k + 1);
+        }}
       />
       {/* <CreationModal open={openCreation} data={creation} onClose={() => setOpenCreation(false)} /> */}
 
@@ -232,6 +239,9 @@ export default function ParticipantsTab() {
               <span>Total Peserta</span>
             </div>
           </div>
+
+          {/* ===== KOLEKTIF MENUNGGU VERIFIKASI ===== */}
+          <PendingCollectiveSection reloadKey={collectiveReloadKey} onOpen={setCollectiveGroupId} />
 
           {/* ===== FILTER ===== */}
           <div className="card filter-card">

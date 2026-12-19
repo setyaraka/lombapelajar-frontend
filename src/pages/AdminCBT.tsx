@@ -1195,7 +1195,7 @@ function ExamsView() {
                   <th style={{ padding: "1rem" }}>Tahap</th>
                   <th style={{ padding: "1rem" }}>Mulai</th>
                   <th style={{ padding: "1rem" }}>Durasi</th>
-                  <th style={{ padding: "1rem" }}>Soal</th>
+                  <th style={{ padding: "1rem" }}>Soal &amp; Peserta</th>
                   <th style={{ padding: "1rem" }}>Status</th>
                   <th style={{ padding: "1rem", textAlign: "right" }}>Aksi</th>
                 </tr>
@@ -1313,6 +1313,18 @@ function ExamsView() {
                         >
                           {exam._count?.questions || 0} soal
                         </span>
+                        {/* Ujian baru muncul di akun peserta setelah di-assign
+                            (Manajemen Peserta) - beri tahu admin kalau belum */}
+                        {exam._count?.assignments ? (
+                          <div className="exam-assign-info">{exam._count.assignments} peserta</div>
+                        ) : (
+                          <div
+                            className="exam-assign-info warning"
+                            title="Ujian belum muncul di akun peserta mana pun. Assign peserta di tab Manajemen Peserta."
+                          >
+                            Belum ada peserta
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "1rem" }}>
                         <button

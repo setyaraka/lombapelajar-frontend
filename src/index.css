@@ -9256,3 +9256,55 @@ body {
     top: 0;
   }
 }
+
+/* Admin Lomba: rombongan kolektif menunggu verifikasi (di atas tabel Peserta) */
+.pending-collective {
+  margin-bottom: 20px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+}
+
+.pending-collective-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #92400e;
+}
+
+.pending-collective-head svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pending-collective-head b {
+  display: block;
+  font-size: 15px;
+}
+
+.pending-collective-head span {
+  font-size: 13px;
+  color: #a16207;
+}
+
+.pending-collective table {
+  background: #fff;
+  border-radius: 10px;
+}
+
+/* Jadwal & Ujian: jumlah peserta yang di-assign / peringatan belum ada */
+.exam-assign-info {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.exam-assign-info.warning {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-weight: 600;
+  cursor: help;
+}
